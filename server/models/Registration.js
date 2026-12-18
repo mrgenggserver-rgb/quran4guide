@@ -7,6 +7,7 @@ const registrationSchema = new mongoose.Schema({
   district: { type: String, required: true, trim: true, maxlength: 100 },
   institution: { type: String, trim: true, maxlength: 160, default: '' },
   category: { type: String, required: true, enum: ['essay', 'poster', 'reels'] },
+  driveLink: { type: String, trim: true, maxlength: 500, default: '' },
   consent: { type: Boolean, required: true, validate: v => v === true }
 }, { timestamps: true })
 

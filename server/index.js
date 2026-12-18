@@ -8,7 +8,7 @@ dotenv.config()
 const app = express()
 app.use(cors({ origin: process.env.CLIENT_ORIGIN?.split(',') || 'http://localhost:5173' }))
 app.use(express.json({ limit: '1mb' }))
-app.get('/api/health', (_req, res) => res.json({ status: 'ok', service: 'Statewide Digital Campaign API' }))
+app.get('/api/health', (_req, res) => res.json({ status: 'ok', service: 'Quran – Guide for Life API' }))
 app.use('/api/registrations', registrationRoutes)
 
 const port = process.env.PORT || 5000

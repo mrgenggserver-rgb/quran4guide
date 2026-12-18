@@ -29,19 +29,18 @@ export default function Navbar() {
         <a
           href="#home"
           className="brand-lockup"
-          aria-label="Statewide Digital Campaign Home"
+          aria-label="Quran – Guide for Life Home"
           onClick={closeMenu}
         >
           <div className="brand-logo-wrap">
             <img
               src="/images/organisation-logo.jpg"
-              alt="Official Organisation Logo"
+              alt="Quran – Guide for Life Official Logo"
               className="brand-logo-img"
             />
           </div>
           <span className="brand-text">
-            <span className="brand-text__title">Statewide Digital</span>
-            <span className="brand-text__sub">Campaign</span>
+            <span className="brand-text__title">Quran – Guide for Life</span>
           </span>
         </a>
 

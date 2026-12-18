@@ -19,7 +19,7 @@
   --font-secondary: 'DM Sans', 'Noto Sans Tamil', 'Nirmala UI', 'Tamil Sangam MN', -apple-system, BlinkMacSystemFont, sans-serif;
 
   --container-max: 1200px;
-  --nav-height: 82px;
+  --nav-height: 108px;
 }
 
 *,
@@ -269,20 +269,20 @@ img {
 .brand-lockup {
   display: inline-flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   min-width: 0;
-  padding: 4px 0;
+  padding: 6px 0;
 }
 
 .brand-logo-wrap {
-  width: 54px;
-  height: 54px;
+  width: 90px;
+  height: 90px;
   flex-shrink: 0;
   border-radius: 50%;
   background: var(--white);
   border: 1.5px solid rgba(214, 165, 43, 0.55);
-  padding: 3px;
-  box-shadow: 0 4px 14px rgba(16, 47, 112, 0.09);
+  padding: 0;
+  box-shadow: 0 6px 20px rgba(16, 47, 112, 0.12);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -299,32 +299,21 @@ img {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  border-radius: 50%;
 }
 
 .brand-text {
   display: flex;
   flex-direction: column;
-  line-height: 1.15;
+  line-height: 1.2;
 }
 
 .brand-text__title {
   font-family: var(--font-primary);
-  font-weight: 800;
-  font-size: 13px;
-  letter-spacing: 0.09em;
-  color: var(--royal-blue);
-  text-transform: uppercase;
-}
-
-.brand-text__sub {
-  font-family: var(--font-primary);
   font-weight: 700;
-  font-size: 10px;
-  letter-spacing: 0.16em;
-  color: var(--green-primary);
-  text-transform: uppercase;
-  margin-top: 3px;
+  font-size: clamp(16px, 1.35vw, 18.5px);
+  letter-spacing: -0.015em;
+  color: var(--royal-blue);
+  white-space: nowrap;
 }
 
 .nav-links {
@@ -450,16 +439,15 @@ img {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 7px 16px;
+  padding: 8px 16px;
   border-radius: 999px;
   background: var(--white);
   border: 1px solid rgba(214, 165, 43, 0.5);
   box-shadow: 0 4px 16px rgba(16, 47, 112, 0.05);
   font-family: var(--font-primary);
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
   color: var(--green-primary);
 }
 
@@ -1438,6 +1426,53 @@ img {
   box-shadow: 0 0 0 3px rgba(7, 91, 37, 0.14);
 }
 
+.field-optional {
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-left: 4px;
+}
+
+.input-icon-wrap {
+  position: relative;
+}
+
+.input-icon-prefix {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.input-icon-wrap input {
+  padding-left: 40px;
+}
+
+.form-field input.input-invalid {
+  border-color: #b53a2d;
+  box-shadow: 0 0 0 3px rgba(181, 58, 45, 0.12);
+}
+
+.field-helper {
+  margin: 2px 0 0;
+  font-family: var(--font-secondary);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.field-error {
+  margin: 2px 0 0;
+  font-family: var(--font-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #9e2f23;
+}
+
 .select-wrapper {
   position: relative;
 }
@@ -1563,10 +1598,9 @@ img {
 
 .footer-brand__title {
   font-family: var(--font-primary);
-  font-size: 14px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
   color: var(--ivory);
 }
 
@@ -1677,6 +1711,15 @@ img {
    RESPONSIVE BREAKPOINTS
    ========================================================= */
 @media (max-width: 1024px) {
+  :root {
+    --nav-height: 98px;
+  }
+
+  .brand-logo-wrap {
+    width: 80px;
+    height: 80px;
+  }
+
   .nav-links {
     gap: 16px;
   }
@@ -1702,7 +1745,7 @@ img {
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 960px) {
   .nav-links,
   .nav-actions .nav-cta {
     display: none;
@@ -1758,21 +1801,22 @@ img {
 
 @media (max-width: 640px) {
   :root {
-    --nav-height: 74px;
+    --nav-height: 86px;
+  }
+
+  .brand-lockup {
+    gap: 12px;
   }
 
   .brand-logo-wrap {
-    width: 46px;
-    height: 46px;
+    width: 68px;
+    height: 68px;
   }
 
   .brand-text__title {
-    font-size: 11.5px;
-    letter-spacing: 0.06em;
-  }
-
-  .brand-text__sub {
-    font-size: 9px;
+    font-size: 14.5px;
+    letter-spacing: -0.01em;
+    white-space: normal;
   }
 
   .competitions-grid,

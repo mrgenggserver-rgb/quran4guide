@@ -35,7 +35,7 @@ export default function AboutSection() {
 
           <div className="about-copy gsap-reveal">
             <p className="about-lead">
-              The Statewide Digital Campaign is an initiative to introduce the
+              Quran – Guide for Life is an initiative to introduce the
               teachings, values and perspectives of Islam to people from
               different backgrounds through openness, knowledge and respect.
             </p>

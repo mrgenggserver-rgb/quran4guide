@@ -20,13 +20,13 @@ export default function Footer() {
               <div className="footer-brand__logo-wrap">
                 <img
                   src="/images/organisation-logo.jpg"
-                  alt="Official Organisation Logo"
+                  alt="Quran – Guide for Life Official Logo"
                   className="footer-brand__logo"
                 />
               </div>
               <div>
                 <div className="footer-brand__title">
-                  Statewide Digital Campaign
+                  Quran – Guide for Life
                 </div>
                 <span className="footer-brand__sub">
                   Discover Islam. Understand Its Message.
@@ -55,7 +55,7 @@ export default function Footer() {
             <ul className="footer-contact-list">
               <li>
                 <Mail size={16} />
-                <span>contact@statewidecampaign.org</span>
+                <span>contact@quranguideforlife.org</span>
               </li>
               <li>
                 <Phone size={16} />
@@ -101,7 +101,7 @@ export default function Footer() {
 
         <div className="footer-bottom">
           <span>
-            © {new Date().getFullYear()} Statewide Digital Campaign. All rights
+            © {new Date().getFullYear()} Quran – Guide for Life. All rights
             reserved.
           </span>
           <span>Knowledge • Dialogue • Purposeful Creativity</span>

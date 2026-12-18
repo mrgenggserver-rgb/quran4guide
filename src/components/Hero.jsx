@@ -19,7 +19,7 @@ export default function Hero() {
         <div className="hero__content">
           <div className="hero__badge gsap-hero-item">
             <span className="hero__badge-dot" aria-hidden="true" />
-            <span>STATEWIDE DIGITAL CAMPAIGN</span>
+            <span>Quran – Guide for Life</span>
           </div>
 
           <h1 className="hero__headline gsap-hero-item">
@@ -73,7 +73,7 @@ export default function Hero() {
             <div className="hero-arch__logo-ring">
               <img
                 src="/images/organisation-logo.jpg"
-                alt="Statewide Digital Campaign Official Seal"
+                alt="Quran – Guide for Life Official Seal"
                 className="hero-arch__logo"
               />
             </div>

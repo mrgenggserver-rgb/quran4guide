@@ -9,11 +9,62 @@ const initialForm = {
   district: '',
   institution: '',
   category: 'essay',
+  driveLink: '',
   consent: false,
+}
+
+const INVALID_DRIVE_LINK_MSG =
+  'Please enter a valid Google Drive file or folder sharing link (e.g. https://drive.google.com/file/d/... or https://drive.google.com/drive/folders/...).'
+
+export function isValidGoogleDriveLink(value) {
+  const trimmed = (value || '').trim()
+  if (!trimmed) return true
+
+  let parsed
+  try {
+    parsed = new URL(trimmed)
+  } catch {
+    return false
+  }
+
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false
+  if (parsed.hostname.toLowerCase() !== 'drive.google.com') return false
+
+  const path = parsed.pathname
+  const idParam = parsed.searchParams.get('id') || ''
+
+  const isFileLink = /^\/file\/(?:u\/\d+\/)?d\/[A-Za-z0-9_-]{6,}(?:\/.*)?$/.test(
+    path
+  )
+  const isFolderLink =
+    /^\/drive\/(?:u\/\d+\/)?folders\/[A-Za-z0-9_-]{6,}(?:\/.*)?$/.test(path)
+  const isIdQueryLink =
+    /^\/(?:open|uc|folderview)\/?$/.test(path) &&
+    /^[A-Za-z0-9_-]{6,}$/.test(idParam)
+
+  return isFileLink || isFolderLink || isIdQueryLink
+}
+
+function GoogleDriveIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path d="M8.4 3.5h7.2l6.2 10.7-3.6 6.3H5.8L2.2 14.2 8.4 3.5z" fill="#FFF9E9" />
+      <path d="M8.4 3.5h7.2l6.2 10.7h-7.2L8.4 3.5z" fill="#D6A52B" />
+      <path d="M2.2 14.2L8.4 3.5 12 9.7 5.8 20.5 2.2 14.2z" fill="#075B25" />
+      <path d="M5.8 20.5l3.6-6.3h12.4l-3.6 6.3H5.8z" fill="#102F70" />
+    </svg>
+  )
 }
 
 export default function RegistrationSection() {
   const [form, setForm] = useState(initialForm)
+  const [driveError, setDriveError] = useState('')
   const [status, setStatus] = useState({ type: '', message: '' })
   const [loading, setLoading] = useState(false)
 
@@ -34,6 +85,19 @@ export default function RegistrationSection() {
       ...prev,
       [name]: type === 'checkbox' ? checked : value,
     }))
+    if (name === 'driveLink' && driveError) {
+      if (isValidGoogleDriveLink(value)) {
+        setDriveError('')
+      }
+    }
+  }
+
+  const handleDriveBlur = () => {
+    if (!isValidGoogleDriveLink(form.driveLink)) {
+      setDriveError(INVALID_DRIVE_LINK_MSG)
+    } else {
+      setDriveError('')
+    }
   }
 
   const handleSubmit = async (event) => {
@@ -44,6 +108,15 @@ export default function RegistrationSection() {
       setStatus({
         type: 'error',
         message: 'Please enter your full name (at least 2 characters).',
+      })
+      return
+    }
+
+    if (!isValidGoogleDriveLink(form.driveLink)) {
+      setDriveError(INVALID_DRIVE_LINK_MSG)
+      setStatus({
+        type: 'error',
+        message: INVALID_DRIVE_LINK_MSG,
       })
       return
     }
@@ -59,10 +132,14 @@ export default function RegistrationSection() {
     setLoading(true)
     try {
       const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:5000'
+      const payload = {
+        ...form,
+        driveLink: form.driveLink.trim(),
+      }
       const response = await fetch(`${apiBase}/api/registrations`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        body: JSON.stringify(payload),
       })
       const data = await response.json()
 
@@ -75,6 +152,7 @@ export default function RegistrationSection() {
         message:
           'Your registration has been received. The organising team will share the next steps.',
       })
+      setDriveError('')
       setForm(initialForm)
     } catch (err) {
       setStatus({
@@ -105,8 +183,8 @@ export default function RegistrationSection() {
 
             <p>
               Complete the registration form to participate in Essay Writing,
-              Poster Design, or Reels Making. Our organising team will reach out
-              with official submission instructions.
+              Poster Design, or Reels Making. You can also include your Google
+              Drive submission link now or share it later.
             </p>
 
             <div className="register-highlights">
@@ -128,6 +206,7 @@ export default function RegistrationSection() {
           <form
             className="register-form-card gsap-reveal"
             onSubmit={handleSubmit}
+            noValidate={false}
           >
             <div className="register-form__head">
               <h3>Campaign Registration</h3>
@@ -193,7 +272,8 @@ export default function RegistrationSection() {
 
               <div className="form-field">
                 <label htmlFor="reg-institution">
-                  College / Institution (Optional)
+                  College / Institution{' '}
+                  <span className="field-optional">(Optional)</span>
                 </label>
                 <input
                   id="reg-institution"
@@ -226,6 +306,44 @@ export default function RegistrationSection() {
                   aria-hidden="true"
                 />
               </div>
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="reg-drive-link">
+                Google Drive Submission Link{' '}
+                <span className="field-optional">(Optional)</span>
+              </label>
+              <div className="input-icon-wrap">
+                <span className="input-icon-prefix">
+                  <GoogleDriveIcon />
+                </span>
+                <input
+                  id="reg-drive-link"
+                  name="driveLink"
+                  type="url"
+                  inputMode="url"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  value={form.driveLink}
+                  onChange={handleChange}
+                  onBlur={handleDriveBlur}
+                  placeholder="Paste your Google Drive shareable link here"
+                  className={driveError ? 'input-invalid' : ''}
+                  aria-describedby="reg-drive-helper reg-drive-error"
+                  aria-invalid={Boolean(driveError)}
+                />
+              </div>
+              <p id="reg-drive-helper" className="field-helper">
+                Upload your essay, poster or reels video to Google Drive, enable
+                access for anyone with the link, and paste the shareable link
+                here.
+              </p>
+              {driveError && (
+                <p id="reg-drive-error" className="field-error" role="alert">
+                  {driveError}
+                </p>
+              )}
             </div>
 
             <label className="consent-field" htmlFor="reg-consent">
