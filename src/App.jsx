@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Navbar from './components/Navbar.jsx'
@@ -10,13 +10,31 @@ import PrizesSection from './components/PrizesSection.jsx'
 import GuidelinesSection from './components/GuidelinesSection.jsx'
 import RegistrationSection from './components/RegistrationSection.jsx'
 import Footer from './components/Footer.jsx'
+import AdminPage from './components/AdminPage.jsx'
 
 gsap.registerPlugin(ScrollTrigger)
 
+function isAdminLocation() {
+  const path = window.location.pathname.replace(/\/+$/, '')
+  return path === '/admin' || window.location.hash === '#admin'
+}
+
 export default function App() {
   const rootRef = useRef(null)
+  const [isAdminRoute, setIsAdminRoute] = useState(isAdminLocation)
 
   useEffect(() => {
+    const syncRoute = () => setIsAdminRoute(isAdminLocation())
+    window.addEventListener('popstate', syncRoute)
+    window.addEventListener('hashchange', syncRoute)
+    return () => {
+      window.removeEventListener('popstate', syncRoute)
+      window.removeEventListener('hashchange', syncRoute)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (isAdminRoute) return undefined
     const mm = gsap.matchMedia()
 
     mm.add('(prefers-reduced-motion: no-preference)', () => {
@@ -122,7 +140,11 @@ export default function App() {
     })
 
     return () => mm.revert()
-  }, [])
+  }, [isAdminRoute])
+
+  if (isAdminRoute) {
+    return <AdminPage />
+  }
 
   return (
     <div ref={rootRef} className="app-shell">

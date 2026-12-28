@@ -13,16 +13,6 @@ const categoryPrizes = [
     ],
   },
   {
-    id: 'poster',
-    title: 'Poster Design',
-    pool: '₹18,000',
-    tiers: [
-      { rank: '1st Prize', amount: '₹10,000', medal: '1st', tierClass: 'prize-tier--first', icon: Trophy },
-      { rank: '2nd Prize', amount: '₹5,000', medal: '2nd', tierClass: 'prize-tier--second', icon: Award },
-      { rank: '3rd Prize', amount: '₹3,000', medal: '3rd', tierClass: 'prize-tier--third', icon: Medal },
-    ],
-  },
-  {
     id: 'reels',
     title: 'Reels Making',
     pool: '₹18,000',
@@ -46,15 +36,15 @@ export default function PrizesSection() {
             </h2>
           </div>
 
-          <div className="prize-pool-badge" aria-label="Total Prize Pool 54,000 rupees">
+          <div className="prize-pool-badge" aria-label="Total Prize Pool 36,000 rupees">
             <div className="prize-pool-badge__icon" aria-hidden="true">
               <Trophy size={26} />
             </div>
             <div>
               <span className="prize-pool-badge__label">Total Prize Pool</span>
-              <strong className="prize-pool-badge__amount">₹54,000</strong>
+              <strong className="prize-pool-badge__amount">₹36,000</strong>
               <span className="prize-pool-badge__sub">
-                ₹18,000 awarded in each of the 3 categories
+                ₹18,000 awarded in each of the 2 categories
               </span>
             </div>
           </div>
@@ -101,7 +91,7 @@ export default function PrizesSection() {
         <div className="prizes-note gsap-reveal">
           <Trophy size={18} />
           <span>
-            Each competition — Essay Writing, Poster Design, and Reels Making —
+            Each competition — Essay Writing and Reels Making —
             has its own independent 1st, 2nd, and 3rd prizes (not shared across
             categories).
           </span>

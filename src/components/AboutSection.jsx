@@ -41,8 +41,8 @@ export default function AboutSection() {
             </p>
             <p>
               Through creative competitions, participants can explore Islamic
-              teachings and communicate meaningful ideas through writing, visual
-              storytelling and short-form videos.
+              teachings and communicate meaningful ideas through writing and
+              short-form videos.
             </p>
 
             <div className="principles-list">

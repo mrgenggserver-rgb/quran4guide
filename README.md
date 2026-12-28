@@ -3,10 +3,9 @@
 Responsive React + Vite landing page with a Node.js/Express + MongoDB registration API.
 
 ## Included
-- Responsive landing page with campaign overview, three competition categories, prize structure, guidelines and registration.
+- Responsive landing page with campaign overview, two competition categories, prize structure, guidelines and registration.
 - Separate prize awards for each category:
   - Essay Writing: ₹10,000 / ₹5,000 / ₹3,000
-  - Poster Design: ₹10,000 / ₹5,000 / ₹3,000
   - Reels Making: ₹10,000 / ₹5,000 / ₹3,000
 - Registration form with client-side validation and API integration.
 - Express API and MongoDB registration model.

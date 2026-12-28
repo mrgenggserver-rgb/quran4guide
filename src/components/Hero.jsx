@@ -1,10 +1,10 @@
 import React from 'react'
-import { ArrowRight, ArrowUpRight, Clapperboard, Palette, PenLine } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Calendar, Clapperboard, PenLine } from 'lucide-react'
 import { IslamicPattern, StarOrnament } from './IslamicPattern.jsx'
+import { COMPETITION_DATE_RANGE } from '../config/competitionConfig.js'
 
 const activities = [
   { label: 'Essay Writing Competition', icon: PenLine },
-  { label: 'Poster Design Competition', icon: Palette },
   { label: 'Reels Making Competition', icon: Clapperboard },
 ]
 
@@ -47,6 +47,10 @@ export default function Hero() {
                 {label}
               </span>
             ))}
+            <span className="hero__activity-pill hero__activity-pill--date">
+              <Calendar size={15} />
+              {COMPETITION_DATE_RANGE}
+            </span>
           </div>
 
           <div className="hero__actions gsap-hero-item">
@@ -81,20 +85,21 @@ export default function Hero() {
             <span className="hero-arch__eyebrow">Official Initiative</span>
             <h2 className="hero-arch__title">Knowledge &amp; Creativity</h2>
             <p className="hero-arch__sub">
-              Writing, visual design &amp; digital storytelling
+              Writing &amp; digital storytelling
+              <span className="hero-arch__dates">{COMPETITION_DATE_RANGE}</span>
             </p>
 
             <div className="hero-arch__stats">
               <div className="hero-arch__stat">
-                <strong>03</strong>
+                <strong>02</strong>
                 <span>Categories</span>
               </div>
               <div className="hero-arch__stat">
-                <strong>₹54,000</strong>
+                <strong>₹36,000</strong>
                 <span>Prize Pool</span>
               </div>
               <div className="hero-arch__stat">
-                <strong>09</strong>
+                <strong>06</strong>
                 <span>Winners</span>
               </div>
             </div>

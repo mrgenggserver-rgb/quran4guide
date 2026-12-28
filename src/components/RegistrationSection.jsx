@@ -1,6 +1,31 @@
-import React, { useEffect, useState } from 'react'
-import { ArrowUpRight, CheckCircle2, ChevronDown } from 'lucide-react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  ArrowUpRight,
+  Calendar,
+  CheckCircle2,
+  Clapperboard,
+  FileText,
+  Instagram,
+  PenLine,
+  Upload,
+  X,
+} from 'lucide-react'
 import { IslamicPattern } from './IslamicPattern.jsx'
+import ThemedSelect from './ThemedSelect.jsx'
+import {
+  COMPETITION_DATE_RANGE,
+  COMPETITION_END_LABEL,
+  COMPETITION_LANGUAGES,
+  COMPETITION_START_LABEL,
+  COMPETITION_TOPICS,
+  INVALID_INSTAGRAM_REEL_MSG,
+  formatFileSize,
+  getSubmissionWindowStatus,
+  getTopicById,
+  getTopicText,
+  isValidInstagramReelUrl,
+  validateEssayFile,
+} from '../config/competitionConfig.js'
 
 const initialForm = {
   name: '',
@@ -9,69 +34,81 @@ const initialForm = {
   district: '',
   institution: '',
   category: 'essay',
-  driveLink: '',
+  language: 'tamil',
+  topicId: '',
+  instagramReelUrl: '',
   consent: false,
 }
 
-const INVALID_DRIVE_LINK_MSG =
-  'Please enter a valid Google Drive file or folder sharing link (e.g. https://drive.google.com/file/d/... or https://drive.google.com/drive/folders/...).'
-
-export function isValidGoogleDriveLink(value) {
-  const trimmed = (value || '').trim()
-  if (!trimmed) return true
-
-  let parsed
-  try {
-    parsed = new URL(trimmed)
-  } catch {
-    return false
-  }
-
-  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false
-  if (parsed.hostname.toLowerCase() !== 'drive.google.com') return false
-
-  const path = parsed.pathname
-  const idParam = parsed.searchParams.get('id') || ''
-
-  const isFileLink = /^\/file\/(?:u\/\d+\/)?d\/[A-Za-z0-9_-]{6,}(?:\/.*)?$/.test(
-    path
-  )
-  const isFolderLink =
-    /^\/drive\/(?:u\/\d+\/)?folders\/[A-Za-z0-9_-]{6,}(?:\/.*)?$/.test(path)
-  const isIdQueryLink =
-    /^\/(?:open|uc|folderview)\/?$/.test(path) &&
-    /^[A-Za-z0-9_-]{6,}$/.test(idParam)
-
-  return isFileLink || isFolderLink || isIdQueryLink
-}
-
-function GoogleDriveIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path d="M8.4 3.5h7.2l6.2 10.7-3.6 6.3H5.8L2.2 14.2 8.4 3.5z" fill="#FFF9E9" />
-      <path d="M8.4 3.5h7.2l6.2 10.7h-7.2L8.4 3.5z" fill="#D6A52B" />
-      <path d="M2.2 14.2L8.4 3.5 12 9.7 5.8 20.5 2.2 14.2z" fill="#075B25" />
-      <path d="M5.8 20.5l3.6-6.3h12.4l-3.6 6.3H5.8z" fill="#102F70" />
-    </svg>
-  )
-}
+const CATEGORY_OPTIONS = [
+  {
+    value: 'essay',
+    label: 'Essay Writing',
+    description: '3 A4 pages • Word document (.doc / .docx)',
+    icon: PenLine,
+  },
+  {
+    value: 'reels',
+    label: 'Reels Making',
+    description: '2–3 mins • Instagram Reel sharing link',
+    icon: Clapperboard,
+  },
+]
 
 export default function RegistrationSection() {
   const [form, setForm] = useState(initialForm)
-  const [driveError, setDriveError] = useState('')
+  const [essayFile, setEssayFile] = useState(null)
+  const [fileError, setFileError] = useState('')
+  const [reelError, setReelError] = useState('')
+  const [topicError, setTopicError] = useState('')
   const [status, setStatus] = useState({ type: '', message: '' })
   const [loading, setLoading] = useState(false)
+  const fileInputRef = useRef(null)
+
+  const windowStatus = getSubmissionWindowStatus()
+  const isWindowOpen = windowStatus === 'open'
+
+  const languageOptions = useMemo(
+    () =>
+      COMPETITION_LANGUAGES.map((lang) => ({
+        value: lang.value,
+        label: lang.label,
+        badge: lang.badge,
+      })),
+    []
+  )
+
+  const topicOptions = useMemo(() => {
+    const emptyOption = {
+      value: '',
+      label:
+        form.category === 'essay'
+          ? form.language === 'english'
+            ? 'Select one of the 4 topics...'
+            : '4 தலைப்புகளில் ஒன்றைத் தேர்ந்தெடுக்கவும்...'
+          : form.language === 'english'
+          ? 'No topic selected (optional)'
+          : 'தலைப்பு தேவையில்லை (விருப்பம்)',
+    }
+
+    const mapped = COMPETITION_TOPICS.map((t) => ({
+      value: t.id,
+      label: getTopicText(t, form.language),
+      badge: t.number,
+      lang: form.language === 'english' ? 'en' : 'ta',
+    }))
+
+    return form.category === 'essay' ? mapped : [emptyOption, ...mapped]
+  }, [form.category, form.language])
 
   useEffect(() => {
     const handleCategorySelect = (event) => {
-      if (event?.detail) {
+      if (event?.detail === 'essay' || event?.detail === 'reels') {
         setForm((prev) => ({ ...prev, category: event.detail }))
+        setFileError('')
+        setReelError('')
+        setTopicError('')
+        setStatus({ type: '', message: '' })
       }
     }
     window.addEventListener('choose-category', handleCategorySelect)
@@ -85,24 +122,73 @@ export default function RegistrationSection() {
       ...prev,
       [name]: type === 'checkbox' ? checked : value,
     }))
-    if (name === 'driveLink' && driveError) {
-      if (isValidGoogleDriveLink(value)) {
-        setDriveError('')
+
+    if (name === 'category') {
+      setFileError('')
+      setReelError('')
+      setTopicError('')
+      setStatus({ type: '', message: '' })
+    }
+
+    if (name === 'topicId' && value) {
+      setTopicError('')
+    }
+
+    if (name === 'instagramReelUrl' && reelError) {
+      if (isValidInstagramReelUrl(value)) {
+        setReelError('')
       }
     }
   }
 
-  const handleDriveBlur = () => {
-    if (!isValidGoogleDriveLink(form.driveLink)) {
-      setDriveError(INVALID_DRIVE_LINK_MSG)
+  const handleFileChange = (event) => {
+    const selected = event.target.files?.[0] || null
+    if (!selected) {
+      setEssayFile(null)
+      setFileError('')
+      return
+    }
+
+    const validationError = validateEssayFile(selected)
+    if (validationError) {
+      setEssayFile(null)
+      setFileError(validationError)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+      return
+    }
+
+    setEssayFile(selected)
+    setFileError('')
+  }
+
+  const handleClearFile = () => {
+    setEssayFile(null)
+    setFileError('')
+    if (fileInputRef.current) fileInputRef.current.value = ''
+  }
+
+  const handleReelBlur = () => {
+    if (form.instagramReelUrl.trim() && !isValidInstagramReelUrl(form.instagramReelUrl)) {
+      setReelError(INVALID_INSTAGRAM_REEL_MSG)
     } else {
-      setDriveError('')
+      setReelError('')
     }
   }
 
   const handleSubmit = async (event) => {
     event.preventDefault()
     setStatus({ type: '', message: '' })
+
+    if (!isWindowOpen) {
+      setStatus({
+        type: 'error',
+        message:
+          windowStatus === 'upcoming'
+            ? `Submissions are not open yet. The submission period is ${COMPETITION_DATE_RANGE} (IST).`
+            : `The submission period (${COMPETITION_DATE_RANGE}) has closed.`,
+      })
+      return
+    }
 
     if (!form.name || form.name.trim().length < 2) {
       setStatus({
@@ -112,13 +198,31 @@ export default function RegistrationSection() {
       return
     }
 
-    if (!isValidGoogleDriveLink(form.driveLink)) {
-      setDriveError(INVALID_DRIVE_LINK_MSG)
-      setStatus({
-        type: 'error',
-        message: INVALID_DRIVE_LINK_MSG,
-      })
-      return
+    const selectedTopicObj = getTopicById(form.topicId)
+    const selectedTopicText = selectedTopicObj
+      ? getTopicText(selectedTopicObj, form.language)
+      : ''
+
+    if (form.category === 'essay') {
+      if (!selectedTopicObj) {
+        const msg = 'Please select one of the four Essay Writing topics.'
+        setTopicError(msg)
+        setStatus({ type: 'error', message: msg })
+        return
+      }
+
+      const uploadError = validateEssayFile(essayFile)
+      if (uploadError) {
+        setFileError(uploadError)
+        setStatus({ type: 'error', message: uploadError })
+        return
+      }
+    } else if (form.category === 'reels') {
+      if (!isValidInstagramReelUrl(form.instagramReelUrl)) {
+        setReelError(INVALID_INSTAGRAM_REEL_MSG)
+        setStatus({ type: 'error', message: INVALID_INSTAGRAM_REEL_MSG })
+        return
+      }
     }
 
     if (!form.consent) {
@@ -132,14 +236,26 @@ export default function RegistrationSection() {
     setLoading(true)
     try {
       const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:5000'
-      const payload = {
-        ...form,
-        driveLink: form.driveLink.trim(),
+      const formData = new FormData()
+      formData.append('name', form.name.trim())
+      formData.append('email', form.email.trim())
+      formData.append('phone', form.phone.trim())
+      formData.append('district', form.district.trim())
+      formData.append('institution', form.institution.trim())
+      formData.append('category', form.category)
+      formData.append('language', form.language)
+      formData.append('topic', selectedTopicText)
+      formData.append('consent', String(form.consent))
+
+      if (form.category === 'essay' && essayFile) {
+        formData.append('essayDocument', essayFile)
+      } else if (form.category === 'reels') {
+        formData.append('instagramReelUrl', form.instagramReelUrl.trim())
       }
+
       const response = await fetch(`${apiBase}/api/registrations`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: formData,
       })
       const data = await response.json()
 
@@ -150,9 +266,13 @@ export default function RegistrationSection() {
       setStatus({
         type: 'success',
         message:
-          'Your registration has been received. The organising team will share the next steps.',
+          'Your registration and submission have been received successfully. Thank you for participating!',
       })
-      setDriveError('')
+      setEssayFile(null)
+      setFileError('')
+      setReelError('')
+      setTopicError('')
+      if (fileInputRef.current) fileInputRef.current.value = ''
       setForm(initialForm)
     } catch (err) {
       setStatus({
@@ -182,10 +302,28 @@ export default function RegistrationSection() {
             </h2>
 
             <p>
-              Complete the registration form to participate in Essay Writing,
-              Poster Design, or Reels Making. You can also include your Google
-              Drive submission link now or share it later.
+              Complete the form to submit your entry for Essay Writing (.doc /
+              .docx Word document) or Reels Making (Instagram Reel sharing
+              link). Both Tamil and English entries are welcome.
             </p>
+
+            <div className="register-window-card">
+              <div className="register-window-card__head">
+                <Calendar size={17} aria-hidden="true" />
+                <span>Submission Period</span>
+              </div>
+              <strong className="register-window-card__dates">
+                {COMPETITION_DATE_RANGE}
+              </strong>
+              <span
+                className={`register-window-badge register-window-badge--${windowStatus}`}
+              >
+                {windowStatus === 'open' && 'Submissions Open'}
+                {windowStatus === 'upcoming' &&
+                  `Opens ${COMPETITION_START_LABEL}`}
+                {windowStatus === 'closed' && `Closed ${COMPETITION_END_LABEL}`}
+              </span>
+            </div>
 
             <div className="register-highlights">
               <div className="register-highlight">
@@ -194,7 +332,7 @@ export default function RegistrationSection() {
               </div>
               <div className="register-highlight">
                 <CheckCircle2 size={18} />
-                <span>₹54,000 total prize pool across 3 categories</span>
+                <span>₹36,000 total prize pool across 2 categories</span>
               </div>
               <div className="register-highlight">
                 <CheckCircle2 size={18} />
@@ -209,9 +347,21 @@ export default function RegistrationSection() {
             noValidate={false}
           >
             <div className="register-form__head">
-              <h3>Campaign Registration</h3>
+              <h3>Campaign Submission</h3>
               <span>* Required fields</span>
             </div>
+
+            {!isWindowOpen && (
+              <div
+                className="form-status form-status--notice"
+                role="status"
+                aria-live="polite"
+              >
+                {windowStatus === 'upcoming'
+                  ? `Submissions open on ${COMPETITION_START_LABEL} and close on ${COMPETITION_END_LABEL} (IST). You can prepare and preview your form details below.`
+                  : `Submissions closed on ${COMPETITION_END_LABEL} (IST).`}
+              </div>
+            )}
 
             <div className="form-field">
               <label htmlFor="reg-name">Full Name *</label>
@@ -286,65 +436,175 @@ export default function RegistrationSection() {
               </div>
             </div>
 
-            <div className="form-field">
-              <label htmlFor="reg-category">Competition Category *</label>
-              <div className="select-wrapper">
-                <select
+            <div className="form-row">
+              <div className="form-field">
+                <label htmlFor="reg-category">Competition Category *</label>
+                <ThemedSelect
                   id="reg-category"
                   name="category"
                   value={form.category}
                   onChange={handleChange}
-                  required
-                >
-                  <option value="essay">Essay Writing</option>
-                  <option value="poster">Poster Design</option>
-                  <option value="reels">Reels Making</option>
-                </select>
-                <ChevronDown
-                  size={18}
-                  className="select-wrapper__chevron"
-                  aria-hidden="true"
+                  options={CATEGORY_OPTIONS}
+                  placeholder="Select category..."
+                />
+              </div>
+
+              <div className="form-field">
+                <label htmlFor="reg-language">Language *</label>
+                <ThemedSelect
+                  id="reg-language"
+                  name="language"
+                  value={form.language}
+                  onChange={handleChange}
+                  options={languageOptions}
+                  placeholder="Select language..."
                 />
               </div>
             </div>
 
             <div className="form-field">
-              <label htmlFor="reg-drive-link">
-                Google Drive Submission Link{' '}
-                <span className="field-optional">(Optional)</span>
+              <label htmlFor="reg-topic">
+                Topic {form.category === 'essay' ? '*' : (
+                  <span className="field-optional">(Optional)</span>
+                )}
               </label>
-              <div className="input-icon-wrap">
-                <span className="input-icon-prefix">
-                  <GoogleDriveIcon />
-                </span>
-                <input
-                  id="reg-drive-link"
-                  name="driveLink"
-                  type="url"
-                  inputMode="url"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  value={form.driveLink}
-                  onChange={handleChange}
-                  onBlur={handleDriveBlur}
-                  placeholder="Paste your Google Drive shareable link here"
-                  className={driveError ? 'input-invalid' : ''}
-                  aria-describedby="reg-drive-helper reg-drive-error"
-                  aria-invalid={Boolean(driveError)}
-                />
-              </div>
-              <p id="reg-drive-helper" className="field-helper">
-                Upload your essay, poster or reels video to Google Drive, enable
-                access for anyone with the link, and paste the shareable link
-                here.
-              </p>
-              {driveError && (
-                <p id="reg-drive-error" className="field-error" role="alert">
-                  {driveError}
+              <ThemedSelect
+                id="reg-topic"
+                name="topicId"
+                value={form.topicId}
+                onChange={handleChange}
+                options={topicOptions}
+                invalid={Boolean(topicError)}
+                wrapText
+                placeholder={
+                  form.category === 'essay'
+                    ? form.language === 'english'
+                      ? 'Select one of the 4 topics...'
+                      : '4 தலைப்புகளில் ஒன்றைத் தேர்ந்தெடுக்கவும்...'
+                    : form.language === 'english'
+                    ? 'Select a topic (optional)...'
+                    : 'தலைப்பைத் தேர்ந்தெடுக்கவும் (விருப்பம்)...'
+                }
+              />
+              {topicError && (
+                <p className="field-error" role="alert">
+                  {topicError}
                 </p>
               )}
             </div>
+
+            {form.category === 'essay' ? (
+              <div className="form-field">
+                <div className="category-rules-box">
+                  <strong>Essay Writing Requirements:</strong> Exactly 3 A4
+                  pages, computer-typed only (no handwritten essays). Microsoft
+                  Word documents only (<code>.doc</code> / <code>.docx</code>).
+                  PDF, JPG, and PNG are rejected.
+                </div>
+
+                <label htmlFor="reg-essay-file">
+                  Word Document Upload (.doc / .docx) *
+                </label>
+
+                <div
+                  className={`file-upload-box ${
+                    fileError ? 'file-upload-box--error' : ''
+                  } ${essayFile ? 'file-upload-box--selected' : ''}`}
+                >
+                  <input
+                    ref={fileInputRef}
+                    id="reg-essay-file"
+                    name="essayDocument"
+                    type="file"
+                    accept=".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                    onChange={handleFileChange}
+                    aria-describedby="reg-essay-helper reg-essay-error"
+                    aria-invalid={Boolean(fileError)}
+                  />
+
+                  {essayFile ? (
+                    <div className="file-upload-selected">
+                      <FileText size={20} aria-hidden="true" />
+                      <div className="file-upload-selected__info">
+                        <strong>{essayFile.name}</strong>
+                        <span>{formatFileSize(essayFile.size)}</span>
+                      </div>
+                      <button
+                        type="button"
+                        className="file-upload-clear"
+                        onClick={handleClearFile}
+                        aria-label="Remove selected Word document"
+                      >
+                        <X size={16} />
+                      </button>
+                    </div>
+                  ) : (
+                    <label
+                      htmlFor="reg-essay-file"
+                      className="file-upload-prompt"
+                    >
+                      <Upload size={22} aria-hidden="true" />
+                      <span>
+                        <strong>Click to upload</strong> your Word document
+                      </span>
+                      <small>.doc or .docx only • Max 10 MB</small>
+                    </label>
+                  )}
+                </div>
+
+                <p id="reg-essay-helper" className="field-helper">
+                  Accepted formats: Microsoft Word (<code>.doc</code>,{' '}
+                  <code>.docx</code>) only. PDF, JPG, PNG, and other formats are
+                  not permitted.
+                </p>
+                {fileError && (
+                  <p id="reg-essay-error" className="field-error" role="alert">
+                    {fileError}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="form-field">
+                <div className="category-rules-box">
+                  <strong>Reels Making Requirements:</strong> Duration must be
+                  2–3 minutes. Publish your reel on Instagram first and submit
+                  its sharing link below. No video file upload is required.
+                </div>
+
+                <label htmlFor="reg-reel-url">Instagram Reel URL *</label>
+                <div className="input-icon-wrap">
+                  <span className="input-icon-prefix">
+                    <Instagram size={18} aria-hidden="true" />
+                  </span>
+                  <input
+                    id="reg-reel-url"
+                    name="instagramReelUrl"
+                    type="url"
+                    inputMode="url"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    value={form.instagramReelUrl}
+                    onChange={handleChange}
+                    onBlur={handleReelBlur}
+                    placeholder="https://www.instagram.com/reel/..."
+                    className={reelError ? 'input-invalid' : ''}
+                    aria-describedby="reg-reel-helper reg-reel-error"
+                    aria-invalid={Boolean(reelError)}
+                    required
+                  />
+                </div>
+                <p id="reg-reel-helper" className="field-helper">
+                  Publish your 2–3 minute reel publicly on Instagram and paste
+                  the sharing link here.
+                </p>
+                {reelError && (
+                  <p id="reg-reel-error" className="field-error" role="alert">
+                    {reelError}
+                  </p>
+                )}
+              </div>
+            )}
 
             <label className="consent-field" htmlFor="reg-consent">
               <input
@@ -355,9 +615,9 @@ export default function RegistrationSection() {
                 onChange={handleChange}
               />
               <span>
-                I confirm that the details provided are accurate and agree to be
-                contacted by the campaign organisers regarding this
-                registration.
+                I confirm that this entry is my original work, the details
+                provided are accurate, and I agree to be contacted by the
+                campaign organisers.
               </span>
             </label>
 
@@ -378,9 +638,17 @@ export default function RegistrationSection() {
             <button
               type="submit"
               className="btn btn-primary btn-submit"
-              disabled={loading}
+              disabled={loading || !isWindowOpen}
             >
-              <span>{loading ? 'Submitting...' : 'Submit Registration'}</span>
+              <span>
+                {loading
+                  ? 'Submitting...'
+                  : !isWindowOpen
+                  ? windowStatus === 'upcoming'
+                    ? `Opens ${COMPETITION_START_LABEL}`
+                    : 'Submissions Closed'
+                  : 'Submit Entry'}
+              </span>
               <ArrowUpRight size={17} />
             </button>
 

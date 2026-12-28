@@ -1,5 +1,6 @@
 import React from 'react'
-import { Globe, Instagram, Mail, MapPin, Phone, Youtube } from 'lucide-react'
+import { Calendar, Globe, Instagram, Mail, MapPin, Phone, Youtube } from 'lucide-react'
+import { COMPETITION_DATE_RANGE } from '../config/competitionConfig.js'
 
 const quickLinks = [
   { label: 'Home', href: '#home' },
@@ -8,6 +9,7 @@ const quickLinks = [
   { label: 'Prizes', href: '#prizes' },
   { label: 'Guidelines', href: '#guidelines' },
   { label: 'Register', href: '#register' },
+  { label: 'Admin Portal', href: '/admin' },
 ]
 
 export default function Footer() {
@@ -64,6 +66,10 @@ export default function Footer() {
               <li>
                 <MapPin size={16} />
                 <span>Tamil Nadu &amp; Puducherry</span>
+              </li>
+              <li>
+                <Calendar size={16} />
+                <span>{COMPETITION_DATE_RANGE}</span>
               </li>
             </ul>
           </div>

@@ -1,31 +1,31 @@
 import React from 'react'
-import { CheckCircle2, Info } from 'lucide-react'
+import { Calendar, CheckCircle2 } from 'lucide-react'
 import { IslamicPattern } from './IslamicPattern.jsx'
+import { COMPETITION_DATE_RANGE } from '../config/competitionConfig.js'
 
 const guidelines = [
   {
     number: '01',
-    title: 'Original work only',
+    title: 'Essay Writing rules & format',
     description:
-      'All entries must be your own original creation. Copied artwork, plagiarised essays, or reused videos are not eligible.',
+      'Choose any ONE of the four listed topics. Essays must be exactly 3 A4 pages, computer-typed only (no handwritten essays), in Tamil or English, and uploaded as a Microsoft Word document (.doc or .docx) only.',
   },
   {
     number: '02',
-    title: 'Respectful communication',
+    title: 'Reels Making rules & link submission',
     description:
-      'Content should reflect clarity, courtesy, and respect, making Islamic teachings approachable for diverse audiences.',
+      'Create a 2–3 minute reel in Tamil or English, publish it on Instagram, and submit your public Instagram Reel sharing link. Video file uploads are not required.',
   },
   {
     number: '03',
-    title: 'Submit under the correct competition category',
+    title: 'Original & respectful entries',
     description:
-      'Register and submit your entry under the exact category you are participating in: Essay Writing, Poster Design, or Reels Making.',
+      'All entries must be your own original creation. Plagiarised essays or reused videos are not eligible. Keep communication clear, courteous, and respectful.',
   },
   {
     number: '04',
-    title: 'Follow the official submission instructions',
-    description:
-      'Follow the submission instructions shared by the organisers once your registration is confirmed.',
+    title: 'Submission window',
+    description: `Entries are accepted strictly between ${COMPETITION_DATE_RANGE} (IST). Unsupported file types such as PDF, JPG, or PNG are automatically rejected for essay submissions.`,
   },
 ]
 
@@ -49,13 +49,14 @@ export default function GuidelinesSection() {
 
             <div className="guidelines-intro-box">
               <div className="guidelines-intro-box__title">
-                <Info size={16} />
-                <span>Submission Specifications Notice</span>
+                <Calendar size={16} />
+                <span>Competition Schedule</span>
               </div>
               <p>
-                Detailed specifications — including word limits, video duration,
-                file formats, submission deadlines, and judging criteria — will
-                be officially announced and shared by the campaign organisers.
+                <strong>{COMPETITION_DATE_RANGE}</strong> (IST). Please ensure
+                your Essay Word document (<code>.doc</code> / <code>.docx</code>
+                ) or Instagram Reel sharing link is submitted within this
+                period.
               </p>
             </div>
           </div>
