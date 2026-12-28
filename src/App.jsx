@@ -11,20 +11,24 @@ import GuidelinesSection from './components/GuidelinesSection.jsx'
 import RegistrationSection from './components/RegistrationSection.jsx'
 import Footer from './components/Footer.jsx'
 import AdminPage from './components/AdminPage.jsx'
+import TrackStatusPage from './components/TrackStatusPage.jsx'
 
 gsap.registerPlugin(ScrollTrigger)
 
-function isAdminLocation() {
+function getActivePage() {
   const path = window.location.pathname.replace(/\/+$/, '')
-  return path === '/admin' || window.location.hash === '#admin'
+  if (path === '/admin' || window.location.hash === '#admin') return 'admin'
+  if (path === '/track' || window.location.hash === '#track') return 'track'
+  return 'home'
 }
 
 export default function App() {
   const rootRef = useRef(null)
-  const [isAdminRoute, setIsAdminRoute] = useState(isAdminLocation)
+  const [activePage, setActivePage] = useState(getActivePage)
+  const isSpecialRoute = activePage !== 'home'
 
   useEffect(() => {
-    const syncRoute = () => setIsAdminRoute(isAdminLocation())
+    const syncRoute = () => setActivePage(getActivePage())
     window.addEventListener('popstate', syncRoute)
     window.addEventListener('hashchange', syncRoute)
     return () => {
@@ -34,7 +38,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    if (isAdminRoute) return undefined
+    if (isSpecialRoute) return undefined
     const mm = gsap.matchMedia()
 
     mm.add('(prefers-reduced-motion: no-preference)', () => {
@@ -140,10 +144,14 @@ export default function App() {
     })
 
     return () => mm.revert()
-  }, [isAdminRoute])
+  }, [isSpecialRoute])
 
-  if (isAdminRoute) {
+  if (activePage === 'admin') {
     return <AdminPage />
+  }
+
+  if (activePage === 'track') {
+    return <TrackStatusPage />
   }
 
   return (

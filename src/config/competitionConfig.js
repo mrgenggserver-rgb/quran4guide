@@ -152,3 +152,49 @@ export function formatCategoryLabel(value) {
   if (value === 'reels') return 'Reels Making'
   return value || '—'
 }
+
+export const SUBMISSION_STATUS_OPTIONS = [
+  { value: 'submitted', label: 'Submitted' },
+  { value: 'under_review', label: 'Under Review' },
+  { value: 'shortlisted', label: 'Shortlisted' },
+  { value: 'approved', label: 'Verified / Approved' },
+  { value: 'rejected', label: 'Needs Revision / Rejected' },
+]
+
+export const SUBMISSION_STATUS_META = {
+  submitted: {
+    label: 'Submitted',
+    description: 'Your entry has been received and logged.',
+    className: 'status-badge--submitted',
+  },
+  under_review: {
+    label: 'Under Review',
+    description: 'Our evaluation team is currently reviewing your entry.',
+    className: 'status-badge--under_review',
+  },
+  shortlisted: {
+    label: 'Shortlisted',
+    description: 'Congratulations! Your entry has been shortlisted.',
+    className: 'status-badge--shortlisted',
+  },
+  approved: {
+    label: 'Verified / Approved',
+    description: 'Your entry passed verification and is approved for judging.',
+    className: 'status-badge--approved',
+  },
+  rejected: {
+    label: 'Needs Revision / Rejected',
+    description: 'Please review the note from the organising team.',
+    className: 'status-badge--rejected',
+  },
+}
+
+export function getStatusMeta(status) {
+  return (
+    SUBMISSION_STATUS_META[status] || {
+      label: status || 'Submitted',
+      description: 'Your entry has been received.',
+      className: 'status-badge--submitted',
+    }
+  )
+}

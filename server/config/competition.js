@@ -28,6 +28,22 @@ export function isValidCompetitionTopic(value) {
 export const ALLOWED_CATEGORIES = ['essay', 'reels']
 export const ALLOWED_LANGUAGES = ['tamil', 'english']
 
+export const SUBMISSION_STATUSES = [
+  'submitted',
+  'under_review',
+  'shortlisted',
+  'approved',
+  'rejected',
+]
+
+export const STATUS_LABELS = {
+  submitted: 'Submitted',
+  under_review: 'Under Review',
+  shortlisted: 'Shortlisted',
+  approved: 'Verified / Approved',
+  rejected: 'Needs Revision / Rejected',
+}
+
 export const ALLOWED_ESSAY_EXTENSIONS = ['.doc', '.docx']
 export const ALLOWED_ESSAY_MIME_TYPES = [
   'application/msword',

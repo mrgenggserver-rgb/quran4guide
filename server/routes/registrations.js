@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import multer from 'multer'
 import Registration from '../models/Registration.js'
+import { sendRegistrationConfirmationEmail } from '../services/emailService.js'
 import {
   ALLOWED_CATEGORIES,
   ALLOWED_ESSAY_EXTENSIONS,
@@ -56,6 +57,62 @@ function handleEssayUpload(req, res, next) {
     return res.status(400).json({ message: err.message || INVALID_ESSAY_FILE_MSG })
   })
 }
+
+router.get('/track', async (req, res) => {
+  try {
+    const trackingId = String(req.query.id || req.query.trackingId || '')
+      .trim()
+      .toUpperCase()
+    const email = String(req.query.email || '').trim().toLowerCase()
+
+    if (!trackingId) {
+      return res.status(400).json({ message: 'Please enter your Tracking ID.' })
+    }
+    if (!email || !emailPattern.test(email)) {
+      return res.status(400).json({ message: 'Please enter the email address used during registration.' })
+    }
+
+    const submission = await Registration.findOne({ trackingId, email }).lean()
+    if (!submission) {
+      return res.status(404).json({
+        message: 'No submission found matching that Tracking ID and email address.',
+      })
+    }
+
+    const history =
+      Array.isArray(submission.statusHistory) && submission.statusHistory.length > 0
+        ? submission.statusHistory
+        : [
+            {
+              status: submission.status || 'submitted',
+              note: 'Registration and submission received.',
+              updatedAt: submission.createdAt,
+            },
+          ]
+
+    return res.json({
+      submission: {
+        trackingId: submission.trackingId,
+        name: submission.name,
+        category: submission.category,
+        language: submission.language,
+        topic: submission.topic || '',
+        status: submission.status || 'submitted',
+        statusNote: submission.statusNote || '',
+        statusHistory: history,
+        essayFileName: submission.essayFile?.originalName || '',
+        essayFileSize: submission.essayFile?.size || 0,
+        instagramReelUrl: submission.instagramReelUrl || '',
+        confirmationEmailSent: Boolean(submission.confirmationEmailSent),
+        createdAt: submission.createdAt,
+        updatedAt: submission.updatedAt,
+      },
+    })
+  } catch (error) {
+    console.error('Track submission error:', error)
+    return res.status(500).json({ message: 'Unable to check submission status right now.' })
+  }
+})
 
 router.post('/', handleEssayUpload, async (req, res) => {
   try {
@@ -152,12 +209,32 @@ router.post('/', handleEssayUpload, async (req, res) => {
       topic: validatedTopic,
       essayFile,
       instagramReelUrl: validatedReelUrl,
+      status: 'submitted',
+      statusHistory: [
+        {
+          status: 'submitted',
+          note: 'Registration and submission received.',
+          updatedAt: new Date(),
+        },
+      ],
       consent,
     })
 
+    const emailResult = await sendRegistrationConfirmationEmail(registration)
+    if (emailResult.sent) {
+      registration.confirmationEmailSent = true
+      registration.confirmationEmailSentAt = new Date()
+      await registration.save()
+    }
+
     return res.status(201).json({
-      message: 'Registration and submission received successfully.',
+      message: emailResult.sent
+        ? 'Registration received! A confirmation email with your Tracking ID has been sent.'
+        : 'Registration received! Save your Tracking ID below to track your submission status.',
       registrationId: registration._id,
+      trackingId: registration.trackingId,
+      status: registration.status,
+      emailSent: emailResult.sent,
     })
   } catch (error) {
     console.error('Registration error:', error)

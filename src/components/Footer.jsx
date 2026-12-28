@@ -9,6 +9,7 @@ const quickLinks = [
   { label: 'Prizes', href: '#prizes' },
   { label: 'Guidelines', href: '#guidelines' },
   { label: 'Register', href: '#register' },
+  { label: 'Track Status', href: '/track' },
   { label: 'Admin Portal', href: '/admin' },
 ]
 

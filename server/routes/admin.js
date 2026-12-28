@@ -6,8 +6,13 @@ import Registration from '../models/Registration.js'
 import {
   ALLOWED_CATEGORIES,
   ALLOWED_LANGUAGES,
+  SUBMISSION_STATUSES,
 } from '../config/competition.js'
 import { getPrivateEssayDownloadUrl } from '../config/cloudinary.js'
+import {
+  sendRegistrationConfirmationEmail,
+  sendStatusUpdateEmail,
+} from '../services/emailService.js'
 import { requireAdmin } from '../middleware/auth.js'
 
 const router = Router()
@@ -63,6 +68,7 @@ router.get('/submissions', requireAdmin, async (req, res) => {
   try {
     const category = String(req.query.category || 'all').trim().toLowerCase()
     const language = String(req.query.language || 'all').trim().toLowerCase()
+    const status = String(req.query.status || 'all').trim().toLowerCase()
     const search = String(req.query.search || '').trim()
 
     const filter = {}
@@ -72,10 +78,22 @@ router.get('/submissions', requireAdmin, async (req, res) => {
     if (language !== 'all' && ALLOWED_LANGUAGES.includes(language)) {
       filter.language = language
     }
+    if (status !== 'all' && SUBMISSION_STATUSES.includes(status)) {
+      if (status === 'submitted') {
+        filter.$and = [
+          {
+            $or: [{ status: 'submitted' }, { status: { $exists: false } }],
+          },
+        ]
+      } else {
+        filter.status = status
+      }
+    }
     if (search) {
       const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
       const regex = new RegExp(escaped, 'i')
-      filter.$or = [
+      const searchOr = [
+        { trackingId: regex },
         { name: regex },
         { email: regex },
         { phone: regex },
@@ -83,19 +101,44 @@ router.get('/submissions', requireAdmin, async (req, res) => {
         { institution: regex },
         { topic: regex },
       ]
+      if (filter.$and) {
+        filter.$and.push({ $or: searchOr })
+      } else {
+        filter.$or = searchOr
+      }
     }
 
-    const [submissions, total, essayCount, reelsCount, tamilCount, englishCount] =
-      await Promise.all([
-        Registration.find(filter)
-          .sort({ createdAt: -1 })
-          .lean(),
-        Registration.countDocuments({}),
-        Registration.countDocuments({ category: 'essay' }),
-        Registration.countDocuments({ category: 'reels' }),
-        Registration.countDocuments({ language: 'tamil' }),
-        Registration.countDocuments({ language: 'english' }),
-      ])
+    const [
+      submissions,
+      total,
+      essayCount,
+      reelsCount,
+      tamilCount,
+      englishCount,
+      statusAgg,
+    ] = await Promise.all([
+      Registration.find(filter).sort({ createdAt: -1 }).lean(),
+      Registration.countDocuments({}),
+      Registration.countDocuments({ category: 'essay' }),
+      Registration.countDocuments({ category: 'reels' }),
+      Registration.countDocuments({ language: 'tamil' }),
+      Registration.countDocuments({ language: 'english' }),
+      Registration.aggregate([
+        {
+          $group: {
+            _id: { $ifNull: ['$status', 'submitted'] },
+            count: { $sum: 1 },
+          },
+        },
+      ]),
+    ])
+
+    const statusCounts = Object.fromEntries(SUBMISSION_STATUSES.map((s) => [s, 0]))
+    for (const row of statusAgg) {
+      if (row._id && row._id in statusCounts) {
+        statusCounts[row._id] = row.count
+      }
+    }
 
     return res.json({
       submissions,
@@ -105,12 +148,98 @@ router.get('/submissions', requireAdmin, async (req, res) => {
         reelsCount,
         tamilCount,
         englishCount,
+        statusCounts,
         filteredCount: submissions.length,
       },
     })
   } catch (error) {
     console.error('Admin submissions fetch error:', error)
     return res.status(500).json({ message: 'Unable to load submissions.' })
+  }
+})
+
+router.patch('/submissions/:id/status', requireAdmin, async (req, res) => {
+  try {
+    const { id } = req.params
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: 'Invalid submission ID.' })
+    }
+
+    const newStatus = String(req.body?.status || '').trim().toLowerCase()
+    const note = String(req.body?.note || '').trim().slice(0, 400)
+    const notifyParticipant = req.body?.notifyParticipant !== false
+
+    if (!SUBMISSION_STATUSES.includes(newStatus)) {
+      return res.status(400).json({ message: 'Please select a valid status.' })
+    }
+
+    const submission = await Registration.findById(id)
+    if (!submission) {
+      return res.status(404).json({ message: 'Submission not found.' })
+    }
+
+    const previousStatus = submission.status || 'submitted'
+    submission.status = newStatus
+    submission.statusNote = note
+    if (!Array.isArray(submission.statusHistory)) {
+      submission.statusHistory = []
+    }
+    submission.statusHistory.push({
+      status: newStatus,
+      note,
+      updatedAt: new Date(),
+    })
+
+    await submission.save()
+
+    let emailResult = { sent: false, reason: 'Skipped by admin' }
+    if (notifyParticipant) {
+      emailResult = await sendStatusUpdateEmail(submission, previousStatus)
+    }
+
+    return res.json({
+      submission,
+      emailSent: emailResult.sent,
+      emailReason: emailResult.reason || '',
+    })
+  } catch (error) {
+    console.error('Admin status update error:', error)
+    return res.status(500).json({ message: 'Unable to update submission status.' })
+  }
+})
+
+router.post('/submissions/:id/resend-email', requireAdmin, async (req, res) => {
+  try {
+    const { id } = req.params
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: 'Invalid submission ID.' })
+    }
+
+    const submission = await Registration.findById(id)
+    if (!submission) {
+      return res.status(404).json({ message: 'Submission not found.' })
+    }
+
+    const emailResult = await sendRegistrationConfirmationEmail(submission)
+    if (emailResult.sent) {
+      submission.confirmationEmailSent = true
+      submission.confirmationEmailSentAt = new Date()
+      await submission.save()
+    }
+
+    if (!emailResult.sent) {
+      return res.status(502).json({
+        message: emailResult.reason || 'Unable to send confirmation email. Check SMTP settings.',
+      })
+    }
+
+    return res.json({
+      message: `Confirmation email sent to ${submission.email}.`,
+      submission,
+    })
+  } catch (error) {
+    console.error('Admin resend email error:', error)
+    return res.status(500).json({ message: 'Unable to resend confirmation email.' })
   }
 })
 

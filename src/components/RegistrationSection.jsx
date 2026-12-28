@@ -2,8 +2,10 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowUpRight,
   Calendar,
+  Check,
   CheckCircle2,
   Clapperboard,
+  Copy,
   FileText,
   Instagram,
   PenLine,
@@ -62,6 +64,8 @@ export default function RegistrationSection() {
   const [reelError, setReelError] = useState('')
   const [topicError, setTopicError] = useState('')
   const [status, setStatus] = useState({ type: '', message: '' })
+  const [confirmation, setConfirmation] = useState(null)
+  const [copiedId, setCopiedId] = useState(false)
   const [loading, setLoading] = useState(false)
   const fileInputRef = useRef(null)
 
@@ -263,10 +267,17 @@ export default function RegistrationSection() {
         throw new Error(data.message || 'Unable to submit registration.')
       }
 
+      const submittedEmail = form.email.trim().toLowerCase()
       setStatus({
         type: 'success',
         message:
-          'Your registration and submission have been received successfully. Thank you for participating!',
+          data.message ||
+          'Your registration and submission have been received successfully.',
+      })
+      setConfirmation({
+        trackingId: data.trackingId || '',
+        email: submittedEmail,
+        emailSent: Boolean(data.emailSent),
       })
       setEssayFile(null)
       setFileError('')
@@ -632,6 +643,47 @@ export default function RegistrationSection() {
                 aria-live="polite"
               >
                 {status.message}
+              </div>
+            )}
+
+            {confirmation?.trackingId && (
+              <div className="submission-confirm-card">
+                <div className="submission-confirm-card__head">
+                  <span>Your Tracking ID</span>
+                  <button
+                    type="button"
+                    className="track-copy-btn"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(confirmation.trackingId)
+                        setCopiedId(true)
+                        setTimeout(() => setCopiedId(false), 1800)
+                      } catch {
+                        // ignore clipboard errors
+                      }
+                    }}
+                  >
+                    {copiedId ? <Check size={14} /> : <Copy size={14} />}
+                    <span>{copiedId ? 'Copied' : 'Copy'}</span>
+                  </button>
+                </div>
+                <strong className="submission-confirm-card__id">
+                  {confirmation.trackingId}
+                </strong>
+                <p>
+                  {confirmation.emailSent
+                    ? `A confirmation email with this Tracking ID has been sent to ${confirmation.email}.`
+                    : `Save this Tracking ID and use ${confirmation.email} to check your submission status anytime.`}
+                </p>
+                <a
+                  href={`/track?id=${encodeURIComponent(
+                    confirmation.trackingId
+                  )}&email=${encodeURIComponent(confirmation.email)}`}
+                  className="btn btn-gold submission-confirm-card__btn"
+                >
+                  <span>Track Your Status</span>
+                  <ArrowUpRight size={16} />
+                </a>
               </div>
             )}
 

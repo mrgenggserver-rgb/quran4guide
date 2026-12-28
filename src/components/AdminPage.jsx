@@ -10,20 +10,27 @@ import {
   Instagram,
   Lock,
   LogOut,
+  Mail,
   RefreshCw,
   Search,
+  Send,
   ShieldCheck,
   Users,
+  X,
 } from 'lucide-react'
 import { IslamicPattern } from './IslamicPattern.jsx'
 import ThemedSelect from './ThemedSelect.jsx'
 import {
   COMPETITION_DATE_RANGE,
   COMPETITION_LANGUAGES,
+  SUBMISSION_STATUS_OPTIONS,
   formatCategoryLabel,
   formatFileSize,
   formatLanguageLabel,
+  getStatusMeta,
 } from '../config/competitionConfig.js'
+
+const TOKEN_STORAGE_KEY = 'q4g_admin_token'
 
 const ADMIN_CATEGORY_FILTER_OPTIONS = [
   { value: 'all', label: 'All Competitions' },
@@ -40,7 +47,10 @@ const ADMIN_LANGUAGE_FILTER_OPTIONS = [
   })),
 ]
 
-const TOKEN_STORAGE_KEY = 'q4g_admin_token'
+const ADMIN_STATUS_FILTER_OPTIONS = [
+  { value: 'all', label: 'All Statuses' },
+  ...SUBMISSION_STATUS_OPTIONS,
+]
 
 function getApiBase() {
   return import.meta.env.VITE_API_URL || 'http://localhost:5000'
@@ -72,6 +82,7 @@ export default function AdminPage() {
 
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [languageFilter, setLanguageFilter] = useState('all')
+  const [statusFilter, setStatusFilter] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [submissions, setSubmissions] = useState([])
   const [stats, setStats] = useState({
@@ -80,11 +91,22 @@ export default function AdminPage() {
     reelsCount: 0,
     tamilCount: 0,
     englishCount: 0,
+    statusCounts: {},
     filteredCount: 0,
   })
   const [loadingList, setLoadingList] = useState(false)
   const [listError, setListError] = useState('')
+  const [toast, setToast] = useState('')
   const [downloadingId, setDownloadingId] = useState('')
+  const [resendingId, setResendingId] = useState('')
+
+  const [statusEditor, setStatusEditor] = useState(null)
+  const [savingStatus, setSavingStatus] = useState(false)
+
+  const showToast = (msg) => {
+    setToast(msg)
+    setTimeout(() => setToast((prev) => (prev === msg ? '' : prev)), 4000)
+  }
 
   const handleLogout = useCallback(() => {
     sessionStorage.removeItem(TOKEN_STORAGE_KEY)
@@ -133,6 +155,7 @@ export default function AdminPage() {
       const params = new URLSearchParams()
       if (categoryFilter !== 'all') params.set('category', categoryFilter)
       if (languageFilter !== 'all') params.set('language', languageFilter)
+      if (statusFilter !== 'all') params.set('status', statusFilter)
       if (searchQuery.trim()) params.set('search', searchQuery.trim())
 
       const res = await fetch(
@@ -163,7 +186,7 @@ export default function AdminPage() {
     } finally {
       setLoadingList(false)
     }
-  }, [token, categoryFilter, languageFilter, searchQuery, handleLogout])
+  }, [token, categoryFilter, languageFilter, statusFilter, searchQuery, handleLogout])
 
   useEffect(() => {
     if (!token || checkingAuth) return
@@ -245,6 +268,97 @@ export default function AdminPage() {
     }
   }
 
+  const openStatusEditor = (submission) => {
+    setStatusEditor({
+      submission,
+      status: submission.status || 'submitted',
+      note: submission.statusNote || '',
+      notifyParticipant: true,
+    })
+  }
+
+  const handleSaveStatus = async (event) => {
+    event.preventDefault()
+    if (!statusEditor) return
+    setSavingStatus(true)
+    setListError('')
+
+    try {
+      const res = await fetch(
+        `${getApiBase()}/api/admin/submissions/${statusEditor.submission._id}/status`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            status: statusEditor.status,
+            note: statusEditor.note.trim(),
+            notifyParticipant: statusEditor.notifyParticipant,
+          }),
+        }
+      )
+
+      if (res.status === 401 || res.status === 403) {
+        handleLogout()
+        return
+      }
+
+      const data = await res.json()
+      if (!res.ok) {
+        throw new Error(data.message || 'Unable to update status.')
+      }
+
+      setStatusEditor(null)
+      await fetchSubmissions()
+      showToast(
+        data.emailSent
+          ? 'Status updated and email notification sent to participant.'
+          : statusEditor.notifyParticipant
+          ? `Status updated (email not sent: ${data.emailReason || 'SMTP not configured'}).`
+          : 'Status updated successfully.'
+      )
+    } catch (err) {
+      setListError(err.message || 'Unable to update status.')
+    } finally {
+      setSavingStatus(false)
+    }
+  }
+
+  const handleResendEmail = async (submission) => {
+    if (!submission?._id) return
+    setResendingId(submission._id)
+    setListError('')
+
+    try {
+      const res = await fetch(
+        `${getApiBase()}/api/admin/submissions/${submission._id}/resend-email`,
+        {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      )
+
+      if (res.status === 401 || res.status === 403) {
+        handleLogout()
+        return
+      }
+
+      const data = await res.json()
+      if (!res.ok) {
+        throw new Error(data.message || 'Unable to resend email.')
+      }
+
+      await fetchSubmissions()
+      showToast(data.message || 'Confirmation email resent.')
+    } catch (err) {
+      setListError(err.message || 'Unable to resend confirmation email.')
+    } finally {
+      setResendingId('')
+    }
+  }
+
   return (
     <div className="admin-shell">
       <header className="admin-header">
@@ -262,6 +376,10 @@ export default function AdminPage() {
           </a>
 
           <div className="admin-header__actions">
+            <a href="/track" className="btn admin-btn-ghost">
+              <Search size={15} />
+              <span>Track Page</span>
+            </a>
             <a href="/" className="btn admin-btn-ghost">
               <ArrowLeft size={16} />
               <span>Campaign Site</span>
@@ -292,7 +410,8 @@ export default function AdminPage() {
               <h1>Admin Sign In</h1>
               <p className="admin-login-card__sub">
                 Sign in to view Essay Writing &amp; Reels Making submissions,
-                download Word documents, and filter entries.
+                download Word documents, update statuses, and send email
+                notifications.
               </p>
 
               {checkingAuth ? (
@@ -355,9 +474,7 @@ export default function AdminPage() {
             <div className="admin-dashboard__top">
               <div>
                 <span className="section-kicker">Submissions Management</span>
-                <h1 className="admin-dashboard__title">
-                  Competition Entries
-                </h1>
+                <h1 className="admin-dashboard__title">Competition Entries</h1>
                 <p className="admin-dashboard__meta">
                   <Calendar size={14} aria-hidden="true" />
                   <span>{COMPETITION_DATE_RANGE}</span>
@@ -372,10 +489,7 @@ export default function AdminPage() {
                 onClick={fetchSubmissions}
                 disabled={loadingList}
               >
-                <RefreshCw
-                  size={16}
-                  className={loadingList ? 'spin' : ''}
-                />
+                <RefreshCw size={16} className={loadingList ? 'spin' : ''} />
                 <span>Refresh</span>
               </button>
             </div>
@@ -445,11 +559,22 @@ export default function AdminPage() {
                 />
               </div>
 
+              <div className="admin-filter-group">
+                <ThemedSelect
+                  name="statusFilter"
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  options={ADMIN_STATUS_FILTER_OPTIONS}
+                  ariaLabel="Filter by status"
+                  variant="compact"
+                />
+              </div>
+
               <div className="admin-search-wrap">
                 <Search size={16} aria-hidden="true" />
                 <input
                   type="search"
-                  placeholder="Search name, email, district, or topic..."
+                  placeholder="Search tracking ID, name, email, or topic..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   aria-label="Search submissions"
@@ -460,6 +585,12 @@ export default function AdminPage() {
                 Showing {submissions.length} of {stats.total}
               </span>
             </div>
+
+            {toast && (
+              <div className="form-status form-status--success" role="status">
+                {toast}
+              </div>
+            )}
 
             {listError && (
               <div className="form-status form-status--error" role="alert">
@@ -475,8 +606,8 @@ export default function AdminPage() {
                   <FileText size={32} aria-hidden="true" />
                   <h3>No submissions found</h3>
                   <p>
-                    No entries match the current competition and language
-                    filters.
+                    No entries match the current competition, language, or
+                    status filters.
                   </p>
                 </div>
               ) : (
@@ -485,168 +616,257 @@ export default function AdminPage() {
                     <table className="admin-table">
                       <thead>
                         <tr>
-                          <th>Participant</th>
+                          <th>Participant / ID</th>
                           <th>Competition</th>
                           <th>Language</th>
+                          <th>Status</th>
                           <th>Selected Topic</th>
                           <th>Submission File / Link</th>
-                          <th>Submitted</th>
+                          <th>Email</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {submissions.map((item) => (
-                          <tr key={item._id}>
-                            <td>
-                              <div className="admin-participant">
-                                <strong>{item.name}</strong>
-                                <span>{item.email}</span>
-                                <span>
-                                  {item.phone} • {item.district}
-                                </span>
-                                {item.institution && (
-                                  <span className="admin-muted">
-                                    {item.institution}
+                        {submissions.map((item) => {
+                          const statusMeta = getStatusMeta(item.status)
+                          return (
+                            <tr key={item._id}>
+                              <td>
+                                <div className="admin-participant">
+                                  {item.trackingId && (
+                                    <code className="admin-tracking-code">
+                                      {item.trackingId}
+                                    </code>
+                                  )}
+                                  <strong>{item.name}</strong>
+                                  <span>{item.email}</span>
+                                  <span>
+                                    {item.phone} • {item.district}
                                   </span>
-                                )}
-                              </div>
-                            </td>
-                            <td>
-                              <span
-                                className={`admin-badge admin-badge--${item.category}`}
-                              >
-                                {formatCategoryLabel(item.category)}
-                              </span>
-                            </td>
-                            <td>
-                              <span className="admin-badge admin-badge--lang">
-                                {formatLanguageLabel(item.language)}
-                              </span>
-                            </td>
-                            <td>
-                              <p className="admin-topic-cell" lang="ta">
-                                {item.topic || '—'}
-                              </p>
-                            </td>
-                            <td>
-                              {item.category === 'essay' && item.essayFile ? (
-                                <div className="admin-file-cell">
+                                  {item.institution && (
+                                    <span className="admin-muted">
+                                      {item.institution}
+                                    </span>
+                                  )}
+                                  <span className="admin-muted">
+                                    {formatDateTime(item.createdAt)}
+                                  </span>
+                                </div>
+                              </td>
+                              <td>
+                                <span
+                                  className={`admin-badge admin-badge--${item.category}`}
+                                >
+                                  {formatCategoryLabel(item.category)}
+                                </span>
+                              </td>
+                              <td>
+                                <span className="admin-badge admin-badge--lang">
+                                  {formatLanguageLabel(item.language)}
+                                </span>
+                              </td>
+                              <td>
+                                <div className="admin-status-cell">
+                                  <span
+                                    className={`status-badge ${statusMeta.className}`}
+                                  >
+                                    {statusMeta.label}
+                                  </span>
                                   <button
                                     type="button"
-                                    className="btn admin-download-btn"
-                                    onClick={() => handleDownload(item)}
-                                    disabled={downloadingId === item._id}
+                                    className="admin-text-btn"
+                                    onClick={() => openStatusEditor(item)}
                                   >
-                                    <Download size={15} />
+                                    Update Status
+                                  </button>
+                                </div>
+                              </td>
+                              <td>
+                                <p className="admin-topic-cell" lang="ta">
+                                  {item.topic || '—'}
+                                </p>
+                              </td>
+                              <td>
+                                {item.category === 'essay' && item.essayFile ? (
+                                  <div className="admin-file-cell">
+                                    <button
+                                      type="button"
+                                      className="btn admin-download-btn"
+                                      onClick={() => handleDownload(item)}
+                                      disabled={downloadingId === item._id}
+                                    >
+                                      <Download size={15} />
+                                      <span>
+                                        {downloadingId === item._id
+                                          ? 'Downloading...'
+                                          : 'Download Word'}
+                                      </span>
+                                    </button>
+                                    <small title={item.essayFile.originalName}>
+                                      {item.essayFile.originalName} (
+                                      {formatFileSize(item.essayFile.size)})
+                                    </small>
+                                  </div>
+                                ) : item.instagramReelUrl ? (
+                                  <a
+                                    href={item.instagramReelUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="btn admin-reel-link"
+                                  >
+                                    <Instagram size={15} />
+                                    <span>View Reel</span>
+                                    <ExternalLink size={13} />
+                                  </a>
+                                ) : item.driveLink ? (
+                                  <a
+                                    href={item.driveLink}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="btn admin-reel-link"
+                                  >
+                                    <ExternalLink size={14} />
+                                    <span>Legacy Drive Link</span>
+                                  </a>
+                                ) : (
+                                  <span className="admin-muted">—</span>
+                                )}
+                              </td>
+                              <td>
+                                <div className="admin-email-cell">
+                                  <span
+                                    className={`admin-email-state ${
+                                      item.confirmationEmailSent
+                                        ? 'is-sent'
+                                        : 'is-pending'
+                                    }`}
+                                  >
+                                    <Mail size={13} />
                                     <span>
-                                      {downloadingId === item._id
-                                        ? 'Downloading...'
-                                        : 'Download Word'}
+                                      {item.confirmationEmailSent
+                                        ? 'Sent'
+                                        : 'Not sent'}
+                                    </span>
+                                  </span>
+                                  <button
+                                    type="button"
+                                    className="admin-text-btn"
+                                    onClick={() => handleResendEmail(item)}
+                                    disabled={resendingId === item._id}
+                                  >
+                                    <Send size={12} />
+                                    <span>
+                                      {resendingId === item._id
+                                        ? 'Sending...'
+                                        : 'Resend'}
                                     </span>
                                   </button>
-                                  <small title={item.essayFile.originalName}>
-                                    {item.essayFile.originalName} (
-                                    {formatFileSize(item.essayFile.size)})
-                                  </small>
                                 </div>
-                              ) : item.instagramReelUrl ? (
-                                <a
-                                  href={item.instagramReelUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="btn admin-reel-link"
-                                >
-                                  <Instagram size={15} />
-                                  <span>View Reel</span>
-                                  <ExternalLink size={13} />
-                                </a>
-                              ) : item.driveLink ? (
-                                <a
-                                  href={item.driveLink}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="btn admin-reel-link"
-                                >
-                                  <ExternalLink size={14} />
-                                  <span>Legacy Drive Link</span>
-                                </a>
-                              ) : (
-                                <span className="admin-muted">—</span>
-                              )}
-                            </td>
-                            <td className="admin-date-cell">
-                              {formatDateTime(item.createdAt)}
-                            </td>
-                          </tr>
-                        ))}
+                              </td>
+                            </tr>
+                          )
+                        })}
                       </tbody>
                     </table>
                   </div>
 
                   <div className="admin-mobile-cards">
-                    {submissions.map((item) => (
-                      <article className="admin-entry-card" key={item._id}>
-                        <div className="admin-entry-card__head">
-                          <div>
-                            <strong>{item.name}</strong>
-                            <span>{item.district}</span>
+                    {submissions.map((item) => {
+                      const statusMeta = getStatusMeta(item.status)
+                      return (
+                        <article className="admin-entry-card" key={item._id}>
+                          <div className="admin-entry-card__head">
+                            <div>
+                              {item.trackingId && (
+                                <code className="admin-tracking-code">
+                                  {item.trackingId}
+                                </code>
+                              )}
+                              <strong>{item.name}</strong>
+                              <span>{item.district}</span>
+                            </div>
+                            <span
+                              className={`admin-badge admin-badge--${item.category}`}
+                            >
+                              {formatCategoryLabel(item.category)}
+                            </span>
                           </div>
-                          <span
-                            className={`admin-badge admin-badge--${item.category}`}
-                          >
-                            {formatCategoryLabel(item.category)}
-                          </span>
-                        </div>
 
-                        <div className="admin-entry-card__meta">
-                          <span className="admin-badge admin-badge--lang">
-                            {formatLanguageLabel(item.language)}
-                          </span>
-                          <span className="admin-muted">
+                          <div className="admin-entry-card__meta">
+                            <span className={`status-badge ${statusMeta.className}`}>
+                              {statusMeta.label}
+                            </span>
+                            <span className="admin-badge admin-badge--lang">
+                              {formatLanguageLabel(item.language)}
+                            </span>
+                          </div>
+
+                          <p className="admin-entry-card__contact">
+                            {item.email} • {item.phone}
+                            {item.institution ? ` • ${item.institution}` : ''}
+                            {' • '}
                             {formatDateTime(item.createdAt)}
-                          </span>
-                        </div>
-
-                        <p className="admin-entry-card__contact">
-                          {item.email} • {item.phone}
-                          {item.institution ? ` • ${item.institution}` : ''}
-                        </p>
-
-                        {item.topic && (
-                          <p className="admin-entry-card__topic" lang="ta">
-                            {item.topic}
                           </p>
-                        )}
 
-                        <div className="admin-entry-card__action">
-                          {item.category === 'essay' && item.essayFile ? (
-                            <button
-                              type="button"
-                              className="btn admin-download-btn"
-                              onClick={() => handleDownload(item)}
-                              disabled={downloadingId === item._id}
-                            >
-                              <Download size={15} />
-                              <span>
-                                {downloadingId === item._id
-                                  ? 'Downloading...'
-                                  : `Download ${item.essayFile.originalName}`}
-                              </span>
-                            </button>
-                          ) : item.instagramReelUrl ? (
-                            <a
-                              href={item.instagramReelUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="btn admin-reel-link"
-                            >
-                              <Instagram size={15} />
-                              <span>Open Instagram Reel</span>
-                              <ExternalLink size={13} />
-                            </a>
-                          ) : null}
-                        </div>
-                      </article>
-                    ))}
+                          {item.topic && (
+                            <p className="admin-entry-card__topic" lang="ta">
+                              {item.topic}
+                            </p>
+                          )}
+
+                          <div className="admin-entry-card__action">
+                            {item.category === 'essay' && item.essayFile ? (
+                              <button
+                                type="button"
+                                className="btn admin-download-btn"
+                                onClick={() => handleDownload(item)}
+                                disabled={downloadingId === item._id}
+                              >
+                                <Download size={15} />
+                                <span>
+                                  {downloadingId === item._id
+                                    ? 'Downloading...'
+                                    : `Download ${item.essayFile.originalName}`}
+                                </span>
+                              </button>
+                            ) : item.instagramReelUrl ? (
+                              <a
+                                href={item.instagramReelUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="btn admin-reel-link"
+                              >
+                                <Instagram size={15} />
+                                <span>Open Instagram Reel</span>
+                                <ExternalLink size={13} />
+                              </a>
+                            ) : null}
+
+                            <div className="admin-entry-card__row-btns">
+                              <button
+                                type="button"
+                                className="btn admin-btn-subtle"
+                                onClick={() => openStatusEditor(item)}
+                              >
+                                Update Status
+                              </button>
+                              <button
+                                type="button"
+                                className="btn admin-btn-subtle"
+                                onClick={() => handleResendEmail(item)}
+                                disabled={resendingId === item._id}
+                              >
+                                <Send size={14} />
+                                <span>
+                                  {resendingId === item._id
+                                    ? 'Sending...'
+                                    : 'Resend Email'}
+                                </span>
+                              </button>
+                            </div>
+                          </div>
+                        </article>
+                      )
+                    })}
                   </div>
                 </>
               )}
@@ -654,6 +874,113 @@ export default function AdminPage() {
           </div>
         )}
       </main>
+
+      {statusEditor && (
+        <div
+          className="admin-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="status-modal-title"
+          onClick={() => !savingStatus && setStatusEditor(null)}
+        >
+          <div
+            className="admin-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="admin-modal__head">
+              <div>
+                <span className="section-kicker">Update Status</span>
+                <h2 id="status-modal-title">
+                  {statusEditor.submission.name}
+                </h2>
+                {statusEditor.submission.trackingId && (
+                  <code className="admin-tracking-code">
+                    {statusEditor.submission.trackingId}
+                  </code>
+                )}
+              </div>
+              <button
+                type="button"
+                className="file-upload-clear"
+                onClick={() => !savingStatus && setStatusEditor(null)}
+                aria-label="Close status dialog"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveStatus} className="admin-modal__form">
+              <div className="form-field">
+                <label htmlFor="modal-status-select">New Status</label>
+                <ThemedSelect
+                  id="modal-status-select"
+                  name="status"
+                  value={statusEditor.status}
+                  onChange={(e) =>
+                    setStatusEditor((prev) => ({
+                      ...prev,
+                      status: e.target.value,
+                    }))
+                  }
+                  options={SUBMISSION_STATUS_OPTIONS}
+                />
+              </div>
+
+              <div className="form-field">
+                <label htmlFor="modal-status-note">
+                  Reviewer Note <span className="field-optional">(Optional)</span>
+                </label>
+                <textarea
+                  id="modal-status-note"
+                  rows={3}
+                  maxLength={400}
+                  value={statusEditor.note}
+                  onChange={(e) =>
+                    setStatusEditor((prev) => ({ ...prev, note: e.target.value }))
+                  }
+                  placeholder="Optional message shown on the Track Status page and email..."
+                />
+              </div>
+
+              <label className="consent-field" htmlFor="modal-notify-checkbox">
+                <input
+                  id="modal-notify-checkbox"
+                  type="checkbox"
+                  checked={statusEditor.notifyParticipant}
+                  onChange={(e) =>
+                    setStatusEditor((prev) => ({
+                      ...prev,
+                      notifyParticipant: e.target.checked,
+                    }))
+                  }
+                />
+                <span>
+                  Send status update email to{' '}
+                  <strong>{statusEditor.submission.email}</strong>
+                </span>
+              </label>
+
+              <div className="admin-modal__actions">
+                <button
+                  type="button"
+                  className="btn admin-btn-subtle"
+                  onClick={() => setStatusEditor(null)}
+                  disabled={savingStatus}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={savingStatus}
+                >
+                  <span>{savingStatus ? 'Saving...' : 'Save Status'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

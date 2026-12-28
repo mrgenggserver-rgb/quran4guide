@@ -7,6 +7,7 @@ const navLinks = [
   { label: 'Competitions', href: '#competitions' },
   { label: 'Prizes', href: '#prizes' },
   { label: 'Guidelines', href: '#guidelines' },
+  { label: 'Track Status', href: '/track' },
   { label: 'Register', href: '#register' },
 ]
 
