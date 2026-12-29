@@ -343,11 +343,11 @@ export default function RegistrationSection() {
               </div>
               <div className="register-highlight">
                 <CheckCircle2 size={18} />
-                <span>₹36,000 total prize pool across 2 categories</span>
+                <span>₹40,000 total prize pool across 2 categories</span>
               </div>
               <div className="register-highlight">
                 <CheckCircle2 size={18} />
-                <span>Separate 1st, 2nd &amp; 3rd prizes per category</span>
+                <span>Separate 1st, 2nd, 3rd &amp; 2 consolation prizes per category</span>
               </div>
             </div>
           </aside>

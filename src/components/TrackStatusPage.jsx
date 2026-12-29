@@ -123,7 +123,7 @@ export default function TrackStatusPage() {
         <div className="container admin-header__inner">
           <a href="/" className="admin-brand">
             <img
-              src="/images/organisation-logo.jpg"
+              src="/images/new%20logo.jpeg"
               alt="Quran – Guide for Life Logo"
               className="admin-brand__logo"
             />

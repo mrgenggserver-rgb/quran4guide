@@ -275,13 +275,13 @@ img {
 }
 
 .brand-logo-wrap {
-  width: 90px;
-  height: 90px;
+  height: 72px;
+  width: auto;
   flex-shrink: 0;
-  border-radius: 50%;
+  border-radius: 14px;
   background: var(--white);
   border: 1.5px solid rgba(214, 165, 43, 0.55);
-  padding: 0;
+  padding: 4px 10px;
   box-shadow: 0 6px 20px rgba(16, 47, 112, 0.12);
   display: flex;
   align-items: center;
@@ -296,9 +296,10 @@ img {
 }
 
 .brand-logo-img {
-  width: 100%;
+  width: auto;
   height: 100%;
   object-fit: contain;
+  display: block;
 }
 
 .brand-text {
@@ -538,7 +539,7 @@ img {
   background: var(--white);
   border: 1.5px solid rgba(214, 165, 43, 0.55);
   border-radius: 210px 210px 24px 24px;
-  padding: 36px 28px 28px;
+  padding: 58px 28px 28px;
   box-shadow: var(--shadow-elevated);
   text-align: center;
   z-index: 2;
@@ -554,14 +555,15 @@ img {
 }
 
 .hero-arch__logo-ring {
-  width: 144px;
-  height: 144px;
-  margin: 0 auto 18px;
-  border-radius: 50%;
-  padding: 5px;
-  background: var(--white);
-  border: 2px solid var(--gold);
-  box-shadow: 0 12px 30px rgba(16, 47, 112, 0.12);
+  position: relative;
+  width: min(250px, 100%);
+  aspect-ratio: 3 / 2;
+  margin: 0 auto 16px;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -572,7 +574,9 @@ img {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  border-radius: 50%;
+  border-radius: 0;
+  mix-blend-mode: multiply;
+  display: block;
 }
 
 .hero-arch__eyebrow {
@@ -1147,6 +1151,11 @@ img {
   color: var(--green-primary);
 }
 
+.prize-tier--consolation .prize-tier__medal {
+  background: rgba(214, 165, 43, 0.16);
+  color: #9e730d;
+}
+
 .prize-tier__rank {
   font-family: var(--font-secondary);
   font-size: clamp(13.5px, 1vw, 14.5px);
@@ -1161,6 +1170,14 @@ img {
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
   color: var(--green-primary);
+  white-space: nowrap;
+}
+
+.prize-tier__each {
+  font-size: 0.65em;
+  font-weight: 600;
+  color: var(--text-muted, #5c6b63);
+  letter-spacing: 0;
 }
 
 .prize-tier--first .prize-tier__amount {
@@ -1579,21 +1596,24 @@ img {
 }
 
 .footer-brand__logo-wrap {
-  width: 58px;
-  height: 58px;
-  border-radius: 50%;
+  width: 96px;
+  height: 64px;
+  border-radius: 12px;
   background: var(--white);
   border: 2px solid var(--gold);
-  padding: 3px;
+  padding: 4px 6px;
   flex-shrink: 0;
   overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .footer-brand__logo {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  border-radius: 50%;
+  border-radius: 8px;
 }
 
 .footer-brand__title {
@@ -1716,8 +1736,8 @@ img {
   }
 
   .brand-logo-wrap {
-    width: 80px;
-    height: 80px;
+    height: 64px;
+    width: auto;
   }
 
   .nav-links {
@@ -1809,8 +1829,9 @@ img {
   }
 
   .brand-logo-wrap {
-    width: 68px;
-    height: 68px;
+    height: 54px;
+    width: auto;
+    padding: 3px 8px;
   }
 
   .brand-text__title {
@@ -1827,12 +1848,12 @@ img {
   }
 
   .hero-arch {
-    padding: 28px 20px 22px;
+    padding: 48px 20px 22px;
   }
 
   .hero-arch__logo-ring {
-    width: 122px;
-    height: 122px;
+    width: min(215px, 100%);
+    margin-bottom: 12px;
   }
 
   .guideline-item {
@@ -2246,10 +2267,11 @@ img {
 }
 
 .admin-brand__logo {
-  width: 48px;
   height: 48px;
-  border-radius: 50%;
-  object-fit: cover;
+  width: auto;
+  border-radius: 10px;
+  object-fit: contain;
+  padding: 2px 6px;
   border: 1.5px solid var(--gold-light);
   background: var(--white);
 }

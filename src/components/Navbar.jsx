@@ -35,7 +35,7 @@ export default function Navbar() {
         >
           <div className="brand-logo-wrap">
             <img
-              src="/images/organisation-logo.jpg"
+              src="/images/new%20logo.jpeg"
               alt="Quran – Guide for Life Official Logo"
               className="brand-logo-img"
             />

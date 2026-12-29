@@ -25,7 +25,7 @@ const guidelines = [
   {
     number: '04',
     title: 'Submission window',
-    description: `Entries are accepted strictly between ${COMPETITION_DATE_RANGE} (IST). Unsupported file types such as PDF, JPG, or PNG are automatically rejected for essay submissions.`,
+    description: `Entries are accepted strictly between ${COMPETITION_DATE_RANGE} (IST, 12:00 PM). Unsupported file types such as PDF, JPG, or PNG are automatically rejected for essay submissions.`,
   },
 ]
 
@@ -53,7 +53,7 @@ export default function GuidelinesSection() {
                 <span>Competition Schedule</span>
               </div>
               <p>
-                <strong>{COMPETITION_DATE_RANGE}</strong> (IST). Please ensure
+                <strong>{COMPETITION_DATE_RANGE}</strong> (IST, 12:00 PM). Please ensure
                 your Essay Word document (<code>.doc</code> / <code>.docx</code>
                 ) or Instagram Reel sharing link is submitted within this
                 period.

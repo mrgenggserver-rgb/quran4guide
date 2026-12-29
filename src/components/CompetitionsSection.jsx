@@ -27,7 +27,7 @@ const competitions = [
       'Handwritten essays are not allowed — must be computer-typed.',
       'Accept Microsoft Word documents only (.doc / .docx).',
       'PDF, JPG, PNG, and other formats will be rejected.',
-      'Tamil and English are allowed.',
+      'Tamil and English languages are allowed.',
     ],
   },
   {
@@ -41,7 +41,7 @@ const competitions = [
       'Reel duration must be 2–3 minutes.',
       'Publish your reel on Instagram first.',
       'Submit your Instagram Reel sharing link (no video upload required).',
-      'Tamil and English are allowed.',
+      'Tamil and English languages are allowed.',
     ],
   },
 ]

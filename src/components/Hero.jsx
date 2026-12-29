@@ -76,7 +76,7 @@ export default function Hero() {
           <div className="hero-arch">
             <div className="hero-arch__logo-ring">
               <img
-                src="/images/organisation-logo.jpg"
+                src="/images/new%20logo.jpeg"
                 alt="Quran – Guide for Life Official Seal"
                 className="hero-arch__logo"
               />
@@ -95,11 +95,11 @@ export default function Hero() {
                 <span>Categories</span>
               </div>
               <div className="hero-arch__stat">
-                <strong>₹36,000</strong>
+                <strong>₹40,000</strong>
                 <span>Prize Pool</span>
               </div>
               <div className="hero-arch__stat">
-                <strong>06</strong>
+                <strong>10</strong>
                 <span>Winners</span>
               </div>
             </div>
