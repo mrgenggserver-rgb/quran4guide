@@ -362,6 +362,19 @@ export default function RegistrationSection() {
               <span>* Required fields</span>
             </div>
 
+            <div className="guidelines-intro-box register-schedule-box">
+              <div className="guidelines-intro-box__title">
+                <Calendar size={16} />
+                <span>Competition Schedule</span>
+              </div>
+              <p>
+                <strong>{COMPETITION_DATE_RANGE}</strong> (IST, 12:00 PM).
+                Please ensure your Essay Word document (<code>.doc</code> /{' '}
+                <code>.docx</code>) or Instagram Reel sharing link is
+                submitted within this period.
+              </p>
+            </div>
+
             {!isWindowOpen && (
               <div
                 className="form-status form-status--notice"
