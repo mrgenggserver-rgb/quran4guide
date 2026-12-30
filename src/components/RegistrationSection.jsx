@@ -368,7 +368,7 @@ export default function RegistrationSection() {
                 <span>Competition Schedule</span>
               </div>
               <p>
-                <strong>{COMPETITION_DATE_RANGE}</strong> (IST, 12:00 PM).
+                <strong>{COMPETITION_DATE_RANGE} (IST, 12:00 PM).</strong>
                 Please ensure your Essay Word document (<code>.doc</code> /{' '}
                 <code>.docx</code>) or Instagram Reel sharing link is
                 submitted within this period.

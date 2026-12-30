@@ -10,7 +10,6 @@ const quickLinks = [
   { label: 'Guidelines', href: '#guidelines' },
   { label: 'Register', href: '#register' },
   { label: 'Track Status', href: '/track' },
-  { label: 'Admin Portal', href: '/admin' },
 ]
 
 export default function Footer() {

@@ -73,10 +73,10 @@ function formatDateTime(iso) {
 
 export default function AdminPage() {
   const [token, setToken] = useState(() => sessionStorage.getItem(TOKEN_STORAGE_KEY) || '')
-  const [adminEmail, setAdminEmail] = useState('')
+  const [adminUsername, setAdminUsername] = useState('')
   const [checkingAuth, setCheckingAuth] = useState(Boolean(sessionStorage.getItem(TOKEN_STORAGE_KEY)))
 
-  const [loginForm, setLoginForm] = useState({ email: '', password: '' })
+  const [loginForm, setLoginForm] = useState({ username: '', password: '' })
   const [loginError, setLoginError] = useState('')
   const [loggingIn, setLoggingIn] = useState(false)
 
@@ -111,7 +111,7 @@ export default function AdminPage() {
   const handleLogout = useCallback(() => {
     sessionStorage.removeItem(TOKEN_STORAGE_KEY)
     setToken('')
-    setAdminEmail('')
+    setAdminUsername('')
     setSubmissions([])
     setListError('')
   }, [])
@@ -131,7 +131,7 @@ export default function AdminPage() {
         if (!res.ok) throw new Error('Unauthorized')
         const data = await res.json()
         if (!cancelled) {
-          setAdminEmail(data.admin?.email || '')
+          setAdminUsername(data.admin?.username || data.admin?.email || '')
         }
       })
       .catch(() => {
@@ -204,7 +204,7 @@ export default function AdminPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          email: loginForm.email.trim(),
+          username: loginForm.username.trim(),
           password: loginForm.password,
         }),
       })
@@ -216,8 +216,8 @@ export default function AdminPage() {
 
       sessionStorage.setItem(TOKEN_STORAGE_KEY, data.token)
       setToken(data.token)
-      setAdminEmail(data.admin?.email || loginForm.email.trim())
-      setLoginForm({ email: '', password: '' })
+      setAdminUsername(data.admin?.username || data.admin?.email || loginForm.username.trim())
+      setLoginForm({ username: '', password: '' })
     } catch (err) {
       setLoginError(
         err.message === 'Failed to fetch'
@@ -419,15 +419,15 @@ export default function AdminPage() {
               ) : (
                 <form onSubmit={handleLoginSubmit} className="admin-login-form">
                   <div className="form-field">
-                    <label htmlFor="admin-email">Admin Email</label>
+                    <label htmlFor="admin-username">Username</label>
                     <input
-                      id="admin-email"
-                      type="email"
-                      value={loginForm.email}
+                      id="admin-username"
+                      type="text"
+                      value={loginForm.username}
                       onChange={(e) =>
-                        setLoginForm((prev) => ({ ...prev, email: e.target.value }))
+                        setLoginForm((prev) => ({ ...prev, username: e.target.value }))
                       }
-                      placeholder="admin@example.com"
+                      placeholder="Enter username"
                       autoComplete="username"
                       required
                     />
@@ -478,8 +478,8 @@ export default function AdminPage() {
                 <p className="admin-dashboard__meta">
                   <Calendar size={14} aria-hidden="true" />
                   <span>{COMPETITION_DATE_RANGE}</span>
-                  {adminEmail && <span className="admin-dot">•</span>}
-                  {adminEmail && <span>Signed in as {adminEmail}</span>}
+                  {adminUsername && <span className="admin-dot">•</span>}
+                  {adminUsername && <span>Signed in as {adminUsername}</span>}
                 </p>
               </div>
 

@@ -23,40 +23,66 @@ function safeEqualString(a, b) {
   return crypto.timingSafeEqual(hashA, hashB)
 }
 
+function getConfiguredAdmins() {
+  const admins = []
+
+  const primaryUsername = String(
+    process.env.ADMIN_USERNAME || process.env.ADMIN_EMAIL || ''
+  ).trim()
+  const primaryPassword = String(process.env.ADMIN_INITIAL_PASSWORD || '')
+  if (primaryUsername && primaryPassword) {
+    admins.push({ username: primaryUsername, password: primaryPassword })
+  }
+
+  const secondaryUsername = String(process.env.ADMIN_2_USERNAME || '').trim()
+  const secondaryPassword = String(process.env.ADMIN_2_PASSWORD || '')
+  if (secondaryUsername && secondaryPassword) {
+    admins.push({ username: secondaryUsername, password: secondaryPassword })
+  }
+
+  return admins
+}
+
 router.post('/login', (req, res) => {
-  const adminEmail = process.env.ADMIN_EMAIL
-  const adminPassword = process.env.ADMIN_INITIAL_PASSWORD
+  const admins = getConfiguredAdmins()
   const jwtSecret = process.env.JWT_SECRET
 
-  if (!adminEmail || !adminPassword || !jwtSecret) {
+  if (admins.length === 0 || !jwtSecret) {
     return res.status(500).json({
       message: 'Admin credentials or JWT secret are not configured on the server.',
     })
   }
 
-  const email = String(req.body?.email || '').trim().toLowerCase()
+  const rawUsername = String(req.body?.username || req.body?.email || '').trim()
+  const username = rawUsername.toLowerCase()
   const password = String(req.body?.password || '')
 
-  if (!email || !password) {
-    return res.status(400).json({ message: 'Please enter both email and password.' })
+  if (!username || !password) {
+    return res.status(400).json({ message: 'Please enter both username and password.' })
   }
 
-  const emailMatches = safeEqualString(email, adminEmail.trim().toLowerCase())
-  const passwordMatches = safeEqualString(password, adminPassword)
+  let matchedAdmin = null
+  for (const admin of admins) {
+    const usernameMatches = safeEqualString(username, admin.username.toLowerCase())
+    const passwordMatches = safeEqualString(password, admin.password)
+    if (usernameMatches && passwordMatches) {
+      matchedAdmin = admin
+    }
+  }
 
-  if (!emailMatches || !passwordMatches) {
-    return res.status(401).json({ message: 'Invalid admin email or password.' })
+  if (!matchedAdmin) {
+    return res.status(401).json({ message: 'Invalid username or password.' })
   }
 
   const token = jwt.sign(
-    { role: 'admin', email: adminEmail.trim().toLowerCase() },
+    { role: 'admin', username: matchedAdmin.username, email: matchedAdmin.username },
     jwtSecret,
     { expiresIn: '12h' }
   )
 
   return res.json({
     token,
-    admin: { email: adminEmail.trim().toLowerCase() },
+    admin: { username: matchedAdmin.username, email: matchedAdmin.username },
   })
 })
 

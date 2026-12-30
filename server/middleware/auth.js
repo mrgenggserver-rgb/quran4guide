@@ -21,7 +21,8 @@ export function requireAdmin(req, res, next) {
     if (payload.role !== 'admin') {
       return res.status(403).json({ message: 'Admin access required.' })
     }
-    req.admin = { email: payload.email }
+    const username = payload.username || payload.email
+    req.admin = { username, email: payload.email || username }
     return next()
   } catch {
     return res.status(401).json({ message: 'Session expired or invalid. Please sign in again.' })
