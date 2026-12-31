@@ -4,6 +4,7 @@ import { ArrowUpRight, Menu, X } from 'lucide-react'
 const navLinks = [
   { label: 'Home', href: '#home' },
   { label: 'About Campaign', href: '#about' },
+  { label: 'Nenjodu', href: 'https://thisaitamil.com', external: true },
   { label: 'Competitions', href: '#competitions' },
   { label: 'Prizes', href: '#prizes' },
   { label: 'Guidelines', href: '#guidelines' },
@@ -47,7 +48,14 @@ export default function Navbar() {
 
         <nav className="nav-links" aria-label="Primary navigation">
           {navLinks.map((item) => (
-            <a key={item.href} href={item.href} className="nav-link">
+            <a
+              key={item.href}
+              href={item.href}
+              className="nav-link"
+              {...(item.external
+                ? { target: '_blank', rel: 'noopener noreferrer' }
+                : {})}
+            >
               {item.label}
             </a>
           ))}
@@ -76,7 +84,14 @@ export default function Navbar() {
         aria-label="Mobile navigation"
       >
         {navLinks.map((item) => (
-          <a key={item.href} href={item.href} onClick={closeMenu}>
+          <a
+            key={item.href}
+            href={item.href}
+            onClick={closeMenu}
+            {...(item.external
+              ? { target: '_blank', rel: 'noopener noreferrer' }
+              : {})}
+          >
             {item.label}
           </a>
         ))}

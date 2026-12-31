@@ -327,7 +327,7 @@ img {
   align-items: center;
   justify-content: center;
   flex: 1 1 auto;
-  gap: clamp(12px, 1.4vw, 22px);
+  gap: clamp(10px, 1.2vw, 20px);
   min-width: 0;
 }
 
